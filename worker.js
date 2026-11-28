@@ -1869,6 +1869,278 @@ async function handleRules(request, env, session, isAdminRoute) {
 
   return errorResponse("Метод не поддерживается.", 405);
 }
+async function ensureShopTables(env) {
+  await env.DB.batch([
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS shop_categories (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      position INTEGER NOT NULL DEFAULT 0
+    )`),
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS shop_items (
+      id TEXT PRIMARY KEY,
+      category_id TEXT NOT NULL,
+      name TEXT NOT NULL,
+      price INTEGER NOT NULL DEFAULT 10,
+      image_data TEXT NOT NULL DEFAULT '',
+      position INTEGER NOT NULL DEFAULT 0
+    )`),
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS user_cart_items (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      item_id TEXT NOT NULL,
+      name TEXT NOT NULL,
+      price INTEGER NOT NULL,
+      image_data TEXT NOT NULL DEFAULT '',
+      bucket TEXT NOT NULL DEFAULT 'shop',
+      created_at INTEGER NOT NULL
+    )`),
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS user_cart_state (
+      user_id TEXT PRIMARY KEY,
+      shop_status TEXT NOT NULL DEFAULT 'none',
+      home_status TEXT NOT NULL DEFAULT 'none',
+      updated_at INTEGER NOT NULL
+    )`),
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS received_gifts (
+      id TEXT PRIMARY KEY,
+      recipient_id TEXT NOT NULL,
+      sender_id TEXT NOT NULL,
+      item_name TEXT NOT NULL,
+      price INTEGER NOT NULL,
+      image_data TEXT NOT NULL DEFAULT '',
+      claimed INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL
+    )`),
+  ]);
+}
+
+async function handleShop(request, env, session, isAdminRoute) {
+  await ensureShopTables(env);
+  const url = new URL(request.url);
+  const action = url.searchParams.get("action") || "";
+  const now = Math.floor(Date.now() / 1000);
+
+  // --- АДМИНКА МАГАЗИНА (/api/admin/shop) ---
+  if (isAdminRoute) {
+    if (request.method === "POST") {
+      const body = await readJson(request);
+      if (!body) return errorResponse("Ожидается JSON-объект.");
+
+      if (body.type === "seed" && Array.isArray(body.categories) && Array.isArray(body.items)) {
+        const countRow = await env.DB.prepare("SELECT COUNT(*) AS c FROM shop_categories").first();
+        if (!countRow || Number(countRow.c) === 0) {
+          const stmts = [];
+          body.categories.forEach((c, idx) => {
+            stmts.push(env.DB.prepare(
+              "INSERT OR IGNORE INTO shop_categories (id, name, position) VALUES (?, ?, ?)"
+            ).bind(String(c.id), String(c.name), idx));
+          });
+          body.items.forEach((it, idx) => {
+            stmts.push(env.DB.prepare(
+              "INSERT OR IGNORE INTO shop_items (id, category_id, name, price, image_data, position) VALUES (?, ?, ?, ?, ?, ?)"
+            ).bind(String(it.id), String(it.category_id), String(it.name), Math.max(1, Number(it.price) || 10), String(it.image_data || ""), idx));
+          });
+          if (stmts.length) await env.DB.batch(stmts);
+        }
+        return jsonResponse({ status: "ok" });
+      }
+
+      if (body.type === "category") {
+        const name = String(body.name || "").trim();
+        if (!name || name.length > 80) return errorResponse("Укажите название категории.");
+        const id = body.id ? String(body.id) : "cat_" + Date.now();
+        await env.DB.prepare(
+          "INSERT INTO shop_categories (id, name, position) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET name = excluded.name"
+        ).bind(id, name, Number(body.position) || 99).run();
+        return jsonResponse({ status: "ok", id }, 201);
+      }
+
+      if (body.type === "item") {
+        const categoryId = String(body.category_id || "").trim();
+        const name = String(body.name || "").trim();
+        const price = Math.max(1, Math.floor(Number(body.price) || 10));
+        const imageData = typeof body.image_data === "string" ? body.image_data : "";
+        if (!categoryId || !name || name.length > 120) return errorResponse("Укажите категорию и название товара.");
+        if (imageData.length > 350000) return errorResponse("Картинка слишком большая (макс. 250 КБ).", 413);
+        const id = body.id ? String(body.id) : "item_" + Date.now() + "_" + crypto.randomUUID().slice(0, 5);
+        await env.DB.prepare(
+          `INSERT INTO shop_items (id, category_id, name, price, image_data, position)
+           VALUES (?, ?, ?, ?, ?, ?)
+           ON CONFLICT(id) DO UPDATE SET
+             category_id = excluded.category_id,
+             name = excluded.name,
+             price = excluded.price,
+             image_data = CASE WHEN excluded.image_data != '' THEN excluded.image_data ELSE shop_items.image_data END`
+        ).bind(id, categoryId, name, price, imageData, Number(body.position) || 99).run();
+        return jsonResponse({ status: "ok", id }, 201);
+      }
+      return errorResponse("Неизвестный тип операции.");
+    }
+
+    if (request.method === "DELETE") {
+      const type = url.searchParams.get("type");
+      const id = (url.searchParams.get("id") || "").trim();
+      if (!id) return errorResponse("Укажите ID.");
+      if (type === "category") {
+        await env.DB.batch([
+          env.DB.prepare("DELETE FROM shop_items WHERE category_id = ?").bind(id),
+          env.DB.prepare("DELETE FROM shop_categories WHERE id = ?").bind(id),
+        ]);
+      } else {
+        await env.DB.prepare("DELETE FROM shop_items WHERE id = ?").bind(id).run();
+      }
+      return jsonResponse({ status: "ok", id });
+    }
+    return errorResponse("Метод не поддерживается.", 405);
+  }
+
+  // --- ПОЛЬЗОВАТЕЛЬСКИЕ МАРШРУТЫ (/api/shop) ---
+  if (request.method === "GET") {
+    if (action === "catalog") {
+      const cats = await env.DB.prepare("SELECT id, name, position FROM shop_categories ORDER BY position, name").all();
+      const items = await env.DB.prepare("SELECT id, category_id, name, price, image_data, position FROM shop_items ORDER BY position, name").all();
+      return jsonResponse({ categories: cats.results || [], items: items.results || [] });
+    }
+
+    if (action === "state") {
+      const state = await env.DB.prepare("SELECT shop_status, home_status FROM user_cart_state WHERE user_id = ?").bind(session.id).first();
+      const cartItems = await env.DB.prepare("SELECT id, item_id, name, price, image_data, bucket, created_at FROM user_cart_items WHERE user_id = ? ORDER BY created_at ASC").bind(session.id).all();
+      const gifts = await env.DB.prepare("SELECT id, sender_id, item_name, price, image_data, claimed, created_at FROM received_gifts WHERE recipient_id = ? ORDER BY created_at DESC LIMIT 100").bind(session.id).all();
+      return jsonResponse({
+        state: state || { shop_status: "none", home_status: "none" },
+        items: cartItems.results || [],
+        gifts: gifts.results || [],
+      });
+    }
+    return errorResponse("Укажите action=catalog или action=state.");
+  }
+
+  if (request.method === "POST") {
+    const body = await readJson(request);
+    if (!body) return errorResponse("Ожидается JSON-объект.");
+
+    // 1. Первичное наполнение каталога, если пуст
+    if (body.action === "seed" && Array.isArray(body.categories) && Array.isArray(body.items)) {
+      const countRow = await env.DB.prepare("SELECT COUNT(*) AS c FROM shop_categories").first();
+      if (!countRow || Number(countRow.c) === 0) {
+        const stmts = [];
+        body.categories.forEach((c, idx) => stmts.push(env.DB.prepare("INSERT OR IGNORE INTO shop_categories (id, name, position) VALUES (?, ?, ?)").bind(String(c.id), String(c.name), idx)));
+        body.items.forEach((it, idx) => stmts.push(env.DB.prepare("INSERT OR IGNORE INTO shop_items (id, category_id, name, price, image_data, position) VALUES (?, ?, ?, ?, ?, ?)").bind(String(it.id), String(it.category_id), String(it.name), Math.max(1, Number(it.price) || 10), String(it.image_data || ""), idx)));
+        if (stmts.length) await env.DB.batch(stmts);
+      }
+      return jsonResponse({ status: "ok" });
+    }
+
+    // 2. Покупка товара в магазине (всегда в новую/текущую магазинную корзину bucket='shop')
+    if (body.action === "buy") {
+      const item = await env.DB.prepare("SELECT id, name, price, image_data FROM shop_items WHERE id = ?").bind(String(body.item_id || "")).first();
+      if (!item) return errorResponse("Товар не найден.", 404);
+      const cartItemId = "ci_" + Date.now() + "_" + crypto.randomUUID().slice(0, 6);
+      await env.DB.batch([
+        env.DB.prepare(
+          "INSERT INTO user_cart_items (id, user_id, item_id, name, price, image_data, bucket, created_at) VALUES (?, ?, ?, ?, ?, ?, 'shop', ?)"
+        ).bind(cartItemId, session.id, item.id, item.name, item.price, item.image_data, now),
+        env.DB.prepare(
+          `INSERT INTO user_cart_state (user_id, shop_status, home_status, updated_at)
+           VALUES (?, 'in_shop', 'none', ?)
+           ON CONFLICT(user_id) DO UPDATE SET shop_status = 'in_shop', updated_at = excluded.updated_at`
+        ).bind(session.id, now),
+      ]);
+      return jsonResponse({ status: "ok", cart_item_id: cartItemId, price: item.price });
+    }
+
+    // 3. Действия с корзинкой (take_shop, refund_shop, enter_izba, take_home, leave_home)
+    if (body.action === "cart_action") {
+      const op = body.op;
+      const cur = (await env.DB.prepare("SELECT shop_status, home_status FROM user_cart_state WHERE user_id = ?").bind(session.id).first()) || { shop_status: "none", home_status: "none" };
+
+      if (op === "take_shop") {
+        await env.DB.prepare("UPDATE user_cart_state SET shop_status = 'in_hand', updated_at = ? WHERE user_id = ?").bind(now, session.id).run();
+        return jsonResponse({ status: "ok" });
+      }
+      if (op === "refund_shop") {
+        if (cur.shop_status !== "in_shop") return errorResponse("Возврат доступен только до выхода из магазина.");
+        const sumRow = await env.DB.prepare("SELECT COALESCE(SUM(price), 0) AS total FROM user_cart_items WHERE user_id = ? AND bucket = 'shop'").bind(session.id).first();
+        const refundAmount = Number(sumRow?.total || 0);
+        await env.DB.batch([
+          env.DB.prepare("DELETE FROM user_cart_items WHERE user_id = ? AND bucket = 'shop'").bind(session.id),
+          env.DB.prepare("UPDATE user_cart_state SET shop_status = 'none', updated_at = ? WHERE user_id = ?").bind(now, session.id),
+        ]);
+        return jsonResponse({ status: "ok", refund: refundAmount });
+      }
+      if (op === "enter_izba") {
+        // При входе в избу: если несли новую корзину из магазина — объединяем с домашней и ставим в избе
+        const stmts = [];
+        let newShopStatus = cur.shop_status;
+        let newHomeStatus = cur.home_status;
+        if (cur.shop_status === "in_hand") {
+          stmts.push(env.DB.prepare("UPDATE user_cart_items SET bucket = 'home' WHERE user_id = ? AND bucket = 'shop'").bind(session.id));
+          newShopStatus = "none";
+          newHomeStatus = "at_home";
+        } else if (cur.home_status === "in_hand") {
+          newHomeStatus = "at_home";
+        }
+        if (newShopStatus !== cur.shop_status || newHomeStatus !== cur.home_status) {
+          stmts.push(env.DB.prepare("UPDATE user_cart_state SET shop_status = ?, home_status = ?, updated_at = ? WHERE user_id = ?").bind(newShopStatus, newHomeStatus, now, session.id));
+          await env.DB.batch(stmts);
+        }
+        return jsonResponse({ status: "ok" });
+      }
+      if (op === "take_home") {
+        await env.DB.prepare("UPDATE user_cart_state SET home_status = 'in_hand', updated_at = ? WHERE user_id = ?").bind(now, session.id).run();
+        return jsonResponse({ status: "ok" });
+      }
+      if (op === "leave_home") {
+        await env.DB.prepare("UPDATE user_cart_state SET home_status = 'at_home', updated_at = ? WHERE user_id = ?").bind(now, session.id).run();
+        return jsonResponse({ status: "ok" });
+      }
+      return errorResponse("Неизвестная операция.");
+    }
+
+    // 4. Отправка подарка в чате
+    if (body.action === "send_gift") {
+      const cartItemId = String(body.cart_item_id || "");
+      const targetId = String(body.target_id || "").trim();
+      if (!/^\d{1,10}$/.test(targetId) || targetId === session.id) {
+        return errorResponse("Выберите собеседника в личном чате, чтобы подарить подарок.");
+      }
+      const item = await env.DB.prepare("SELECT id, name, price, image_data, bucket FROM user_cart_items WHERE id = ? AND user_id = ?").bind(cartItemId, session.id).first();
+      if (!item) return errorResponse("Товар не найден в корзинке.", 404);
+
+      const giftId = "gift_" + Date.now() + "_" + crypto.randomUUID().slice(0, 6);
+      const msgId = "msg_gift_" + Date.now() + "_" + crypto.randomUUID().slice(0, 6);
+
+      await env.DB.batch([
+        env.DB.prepare("DELETE FROM user_cart_items WHERE id = ?").bind(item.id),
+        env.DB.prepare(
+          "INSERT INTO received_gifts (id, recipient_id, sender_id, item_name, price, image_data, claimed, created_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?)"
+        ).bind(giftId, targetId, session.id, item.name, item.price, item.image_data, now),
+        env.DB.prepare(
+          `INSERT INTO chat_messages (id, sender_id, target_id, text, image_data_url, image_size_kb, delete_scope, no_save, channel, created_at)
+           VALUES (?, ?, ?, '', ?, ?, 'off', 0, 'private', ?)`
+        ).bind(msgId, session.id, targetId, item.image_data, Math.max(1, Math.round(item.image_data.length / 1024)), now),
+      ]);
+
+      // Если корзинка опустела — сбрасываем её статус
+      const rem = await env.DB.prepare("SELECT COUNT(*) AS c FROM user_cart_items WHERE user_id = ? AND bucket = ?").bind(session.id, item.bucket).first();
+      if (!rem || Number(rem.c) === 0) {
+        const col = item.bucket === "shop" ? "shop_status" : "home_status";
+        await env.DB.prepare(`UPDATE user_cart_state SET ${col} = 'none', updated_at = ? WHERE user_id = ?`).bind(now, session.id).run();
+      }
+      return jsonResponse({ status: "ok", gift_id: giftId, msg_id: msgId });
+    }
+
+    // 5. Зачисление монет за полученные подарки в кошелёк получателя
+    if (body.action === "claim_gifts") {
+      const unclaimed = await env.DB.prepare("SELECT COALESCE(SUM(price), 0) AS total FROM received_gifts WHERE recipient_id = ? AND claimed = 0").bind(session.id).first();
+      const total = Number(unclaimed?.total || 0);
+      if (total > 0) {
+        await env.DB.prepare("UPDATE received_gifts SET claimed = 1 WHERE recipient_id = ? AND claimed = 0").bind(session.id).run();
+      }
+      return jsonResponse({ status: "ok", claimed_amount: total });
+    }
+  }
+  return errorResponse("Метод не поддерживается.", 405);
+}
 async function handleWorkerRequest(request, env) {
     const requestUrl = new URL(request.url);
     const { pathname } = requestUrl;
@@ -1993,6 +2265,8 @@ async function handleWorkerRequest(request, env) {
       if (pathname === "/api/admin/news") return await handleNews(request, env, session, true);
       if (pathname === "/api/rules") return await handleRules(request, env, session, false);
       if (pathname === "/api/admin/rules") return await handleRules(request, env, session, true);
+      if (pathname === "/api/shop") return await handleShop(request, env, session, false);
+      if (pathname === "/api/admin/shop") return await handleShop(request, env, session, true);
       return env.ASSETS.fetch(request);
     } catch (error) {
       console.error("Worker request failed:", error);
