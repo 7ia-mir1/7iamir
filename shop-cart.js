@@ -264,7 +264,7 @@
         selBar.style.display = "none";
       }
 
-      footer.innerHTML = `<button class="shop-btn" id="btnOtherGoods">Посмотреть другие товары</button>`;
+     footer.innerHTML = `<button class="shop-btn" id="btnOtherGoods">Вернуться</button>`;
       document.getElementById("btnOtherGoods").onclick = () => { activeCatId = null; selectedItem = null; renderShopView(); };
     }
   }
