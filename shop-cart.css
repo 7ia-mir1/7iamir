@@ -95,10 +95,11 @@
   background: #fff4d6;
   transform: translateY(-3px);
 }
-.shop-items-grid {
+..shop-items-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 14px;
+  gap: 18px;
+  padding: 65px 75px;
 }
 .shop-item-card {
   background: #fffdf7;
@@ -117,9 +118,11 @@
   background: #f7ebd2;
 }
 .shop-item-card.selected {
-  transform: scale(1.08);
+  position: relative;
+  z-index: 30;
+  transform: scale(2);
   border: 3px solid #d4af37;
-  box-shadow: 0 0 18px rgba(212, 175, 55, 0.85);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 22px rgba(212, 175, 55, 0.95);
   background: #fff9e6;
 }
 .shop-selected-bar {
