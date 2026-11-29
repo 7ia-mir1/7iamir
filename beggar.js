@@ -1,6 +1,26 @@
 // МОДУЛЬ: НИЩИЙ НА ПЛОЩАДИ (beggar.js)
 (function (window) {
-    const DAILY_LIMIT = 2;
+    let beggarConfig = {
+        title: "Нищий на площади",
+        text: "Подайте Христа ради копеечку страннику на пропитание... Доброе дело сторицей вернётся!",
+        dailyLimit: 2,
+        opt1Give: 1, opt1Reward: 6,
+        opt2Give: 5, opt2Reward: 16,
+        opt3Give: 10, opt3Reward: 40,
+        penaltyGreedy: 10,
+        penaltyCancel: 5,
+        thanksText: "Вы отдали нищему {amount} монет. Ваша доброта вознаграждена."
+    };
+
+    async function loadBeggarConfig() {
+        try {
+            const res = await fetch('/api/beggar', { cache: 'no-store' });
+            const data = await res.json();
+            if (data && data.ok && data.config) {
+                beggarConfig = Object.assign({}, beggarConfig, data.config);
+            }
+        } catch {}
+    }
 
     function getTodayKey() {
         const d = new Date();
@@ -32,22 +52,9 @@
         return count;
     }
 
-    function resolveText(key, fallback) {
-        try {
-            if (typeof window.t === 'function') {
-                const res = window.t(key);
-                if (res && res !== key) return res;
-            }
-            if (window.translations && window.translations.ru && window.translations.ru[key]) {
-                return window.translations.ru[key];
-            }
-        } catch {}
-        return fallback;
-    }
-
     function applyGreedPenalty(amount) {
         const w = window.GornitsaWallet;
-        if (!w) return;
+        if (!w || amount <= 0) return;
         w.init();
         if (w.state.walletTaken && w.state.cashBalance >= amount) {
             w.state.cashBalance -= amount;
@@ -58,22 +65,25 @@
         }
     }
 
-    function giveToBeggar(giveAmount, rewardAmount, reportLabel) {
+    function giveToBeggar(giveAmount, rewardAmount) {
         const w = window.GornitsaWallet;
         if (!w) return { ok: false, msg: 'Кошелёк не найден.' };
         w.init();
 
+        const reportLabel = `${giveAmount} ${giveAmount === 1 ? 'монета отдана' : 'монет отдано'} нищему`;
         const payRes = w.payCash(giveAmount, 'beggar', reportLabel);
         if (!payRes.ok) {
             return { ok: false, msg: payRes.msg };
         }
 
-        w.earnToBank(rewardAmount, 'За доброту');
+        if (rewardAmount > 0) {
+            w.earnToBank(rewardAmount, 'За доброту');
+        }
         incrementTodayCount();
-        return {
-            ok: true,
-            msg: `Вы отдали нищему ${giveAmount} ${giveAmount === 1 ? 'монету' : 'монет'}. Ваша доброта вознаграждена.`
-        };
+
+        const msg = (beggarConfig.thanksText || 'Вы отдали нищему {amount} монет. Ваша доброта вознаграждена.')
+            .replace(/\{amount\}/g, String(giveAmount));
+        return { ok: true, msg };
     }
 
     function closeBeggarModal() {
@@ -81,11 +91,11 @@
         if (el) el.remove();
     }
 
-    function openBeggarModal(titleKey, textKey) {
+    async function openBeggarModal() {
+        await loadBeggarConfig();
         closeBeggarModal();
 
-        const title = resolveText(titleKey || 'modal.title.13', 'Нищий на площади');
-        const text = resolveText(textKey || 'modal.text.13', 'Подайте, добрый человек, кто сколько может...');
+        const cfg = beggarConfig;
         const usedToday = getTodayCount();
 
         const overlay = document.createElement('div');
@@ -130,13 +140,13 @@
         `;
 
         function renderMain() {
-            if (usedToday >= DAILY_LIMIT) {
+            if (usedToday >= cfg.dailyLimit) {
                 box.innerHTML = `
                     <h2 style="margin:0 0 12px 0; color:#5a1807; font-size:23px; border-bottom:2px dashed rgba(110,65,25,0.4); padding-bottom:8px;">
-                        ${title}
+                        ${cfg.title}
                     </h2>
                     <p style="font-size:17px; font-weight:bold; line-height:1.5; margin:16px 0;">
-                        Сегодня вы уже подходили к нищему (${DAILY_LIMIT} раза в сутки). Приходите завтра!
+                        Сегодня вы уже подходили к нищему (${cfg.dailyLimit} раза в сутки). Приходите завтра!
                     </p>
                     <button id="beggarCloseBtn" style="${btnStylePrimary} width:100%;">Вернуться на площадь</button>
                 `;
@@ -146,19 +156,20 @@
 
             box.innerHTML = `
                 <h2 style="margin:0 0 12px 0; color:#5a1807; font-size:23px; border-bottom:2px dashed rgba(110,65,25,0.4); padding-bottom:8px;">
-                    ${title}
+                    ${cfg.title}
                 </h2>
                 <p style="font-size:17px; font-weight:bold; line-height:1.5; margin:14px 0 22px 0; white-space:pre-line;">
-                    ${text}
+                    ${cfg.text}
                 </p>
                 <div style="display:flex; gap:12px; justify-content:center;">
                     <button id="beggarTakeBtn" style="${btnStylePrimary}">Возьми</button>
                     <button id="beggarGreedyBtn" style="${btnStyleDanger}">Самому мало</button>
                 </div>
             `;
-           box.querySelector('#beggarTakeBtn').onclick = () => renderChoice();
+
+            box.querySelector('#beggarTakeBtn').onclick = () => renderChoice();
             box.querySelector('#beggarGreedyBtn').onclick = () => {
-                applyGreedPenalty(10);
+                applyGreedPenalty(cfg.penaltyGreedy);
                 incrementTodayCount();
                 closeBeggarModal();
             };
@@ -171,15 +182,15 @@
                 </h2>
                 ${errorMsg ? `<div style="background:#fff3cd; border:2px solid #8b1e0b; border-radius:10px; padding:10px; margin-bottom:14px; font-size:15px; font-weight:bold; color:#8b1e0b;">${errorMsg}</div>` : ''}
                 <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:10px; margin:16px 0;">
-                    <button id="beggarGive1" style="${btnStyleCoin}">1 монета</button>
-                    <button id="beggarGive5" style="${btnStyleCoin}">5 монет</button>
-                    <button id="beggarGive10" style="${btnStyleCoin}">10 монет</button>
+                    <button id="beggarGive1" style="${btnStyleCoin}">${cfg.opt1Give} ${cfg.opt1Give === 1 ? 'монета' : 'монет'}</button>
+                    <button id="beggarGive2" style="${btnStyleCoin}">${cfg.opt2Give} ${cfg.opt2Give === 1 ? 'монета' : 'монет'}</button>
+                    <button id="beggarGive3" style="${btnStyleCoin}">${cfg.opt3Give} ${cfg.opt3Give === 1 ? 'монета' : 'монет'}</button>
                 </div>
                 <button id="beggarCancelBtn" style="${btnStyleDanger} width:100%; margin-top:6px;">Передумал</button>
             `;
 
-            const handleGive = (give, reward, label) => {
-                const res = giveToBeggar(give, reward, label);
+            const handleGive = (give, reward) => {
+                const res = giveToBeggar(give, reward);
                 if (!res.ok) {
                     renderChoice(res.msg);
                     return;
@@ -196,11 +207,11 @@
                 box.querySelector('#beggarDoneBtn').onclick = closeBeggarModal;
             };
 
-            box.querySelector('#beggarGive1').onclick = () => handleGive(1, 6, '1 монета отдана нищему');
-            box.querySelector('#beggarGive5').onclick = () => handleGive(5, 16, '5 монет отдано нищему');
-            box.querySelector('#beggarGive10').onclick = () => handleGive(10, 40, '10 монет отдано нищему');
+            box.querySelector('#beggarGive1').onclick = () => handleGive(cfg.opt1Give, cfg.opt1Reward);
+            box.querySelector('#beggarGive2').onclick = () => handleGive(cfg.opt2Give, cfg.opt2Reward);
+            box.querySelector('#beggarGive3').onclick = () => handleGive(cfg.opt3Give, cfg.opt3Reward);
             box.querySelector('#beggarCancelBtn').onclick = () => {
-                applyGreedPenalty(5);
+                applyGreedPenalty(cfg.penaltyCancel);
                 incrementTodayCount();
                 closeBeggarModal();
             };
@@ -211,5 +222,6 @@
         renderMain();
     }
 
+    loadBeggarConfig();
     window.openBeggarModal = openBeggarModal;
 })(window);
