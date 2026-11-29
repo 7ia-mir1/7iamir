@@ -2141,6 +2141,71 @@ async function handleShop(request, env, session, isAdminRoute) {
   }
   return errorResponse("Метод не поддерживается.", 405);
 }
+async function ensureSelfBlockTable(env) {
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS user_self_blocks (
+      user_id TEXT PRIMARY KEY,
+      blocked_at INTEGER NOT NULL
+    )`
+  ).run();
+}
+
+async function handleSelfBlock(request, env, session) {
+  await ensureSelfBlockTable(env);
+  const now = Math.floor(Date.now() / 1000);
+
+  if (request.method === "GET") {
+    const row = await env.DB.prepare(
+      "SELECT user_id FROM user_self_blocks WHERE user_id = ?"
+    ).bind(session.id).first();
+    return jsonResponse({ blocked: Boolean(row) });
+  }
+
+  if (request.method === "POST") {
+    const body = await readJson(request);
+    if (!body || typeof body.blocked !== "boolean") {
+      return errorResponse("Укажите blocked: true или false.");
+    }
+
+    if (body.blocked) {
+      await env.DB.prepare(
+        "INSERT OR REPLACE INTO user_self_blocks (user_id, blocked_at) VALUES (?, ?)"
+      ).bind(session.id, now).run();
+
+      // Убираем пользователя из списка онлайн, чтобы его никто не видел
+      try {
+        await env.DB.prepare("DELETE FROM online_presence WHERE user_id = ?").bind(session.id).run();
+      } catch (e) {}
+
+      // Если есть корзинка с подарками — возвращаем её в горницу на стол
+      try {
+        await ensureShopTables(env);
+        const cur = await env.DB.prepare(
+          "SELECT shop_status, home_status FROM user_cart_state WHERE user_id = ?"
+        ).bind(session.id).first();
+        if (cur && (cur.shop_status !== "none" || cur.home_status !== "none")) {
+          const stmts = [];
+          if (cur.shop_status !== "none") {
+            stmts.push(env.DB.prepare("UPDATE user_cart_items SET bucket = 'home' WHERE user_id = ? AND bucket = 'shop'").bind(session.id));
+          }
+          stmts.push(
+            env.DB.prepare(
+              "UPDATE user_cart_state SET shop_status = 'none', home_status = 'at_home', updated_at = ? WHERE user_id = ?"
+            ).bind(now, session.id)
+          );
+          await env.DB.batch(stmts);
+        }
+      } catch (e) {}
+
+      return jsonResponse({ status: "ok", blocked: true });
+    } else {
+      await env.DB.prepare("DELETE FROM user_self_blocks WHERE user_id = ?").bind(session.id).run();
+      return jsonResponse({ status: "ok", blocked: false });
+    }
+  }
+
+  return errorResponse("Метод не поддерживается.", 405);
+}
 async function handleWorkerRequest(request, env) {
     const requestUrl = new URL(request.url);
     const { pathname } = requestUrl;
