@@ -2172,11 +2172,15 @@ async function handleSelfBlock(request, env, session) {
   await ensureSelfBlockTable(env);
   const now = Math.floor(Date.now() / 1000);
 
-  if (request.method === "GET") {
+ if (request.method === "GET") {
     const row = await env.DB.prepare(
       "SELECT user_id FROM user_self_blocks WHERE user_id = ?"
     ).bind(session.id).first();
-    return jsonResponse({ blocked: Boolean(row) });
+    const allRows = await env.DB.prepare(
+      "SELECT user_id FROM user_self_blocks"
+    ).all();
+    const blockedIds = (allRows.results || []).map((r) => String(r.user_id));
+    return jsonResponse({ blocked: Boolean(row), blocked_ids: blockedIds });
   }
 
   if (request.method === "POST") {
