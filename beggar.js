@@ -72,7 +72,7 @@
         incrementTodayCount();
         return {
             ok: true,
-            msg: `Вы отдали нищему ${giveAmount} монет. За доброту на ваш счёт в Банке зачислено +${rewardAmount} монет!`
+            msg: `Вы отдали нищему ${giveAmount} ${giveAmount === 1 ? 'монету' : 'монет'}. Ваша доброта вознаграждена.`
         };
     }
 
