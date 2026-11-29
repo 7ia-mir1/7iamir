@@ -430,7 +430,7 @@
                 { id: 'pl_kino', fx: 0.54, fy: 0.44, r: 46, label: "Кинотеатр", type: 'nav', action: () => switchLocation('kino') },
                 { id: 'pl_chitalnya', fx: 0.67, fy: 0.43, r: 46, label: "Изба-читальня", type: 'nav', action: () => switchLocation('chitalnya') },
                 { id: 'pl_detektiv', fx: 0.82, fy: 0.40, r: 48, label: "Детективное агентство", type: 'nav', action: () => openDetectiveOrGypsy() },
-                { id: 'pl_nishiy', fx: 0.44, fy: 0.82, r: 45, label: "Нищий", type: 'info', action: () => showModal("modal.title.13", "modal.text.13") },
+               { id: 'pl_nishiy', fx: 0.44, fy: 0.82, r: 45, label: "Нищий", type: 'info', action: () => window.openBeggarModal("modal.title.13", "modal.text.13") },
                 { id: 'pl_trud_man', fx: 0.61, fy: 0.65, r: 50, label: "Можно заработать (Кабинет труда)", type: 'nav', action: () => switchLocation('trud') },
                 { id: 'pl_gadalka', fx: 0.75, fy: 0.68, r: 48, label: "Цыганка-гадалка (Половинка)", type: 'nav', action: () => openGypsyCheck() }
             ],
