@@ -82,4 +82,52 @@
       }
     };
   }
+  // Принудительно скрываем всех пользователей в режиме невидимки
+  let hiddenUserIds = new Set();
+
+  function hideInvisibleUsersInUI() {
+    if (hiddenUserIds.size === 0) return;
+
+    // 1. Скрываем строку контакта в списке слева
+    document.querySelectorAll("button, li, div").forEach((el) => {
+      if (el.children.length > 4) return;
+      const txt = (el.textContent || "").trim();
+      if (!txt || txt.length > 45 || txt.includes("Стереть") || txt.includes("Блокировать")) return;
+      for (const hid of hiddenUserIds) {
+        if (txt === `ID ${hid}` || txt.startsWith(`ID ${hid} `) || txt.startsWith(`ID ${hid}\n`)) {
+          el.style.display = "none";
+          break;
+        }
+      }
+    });
+
+    // 2. Если открыт личный чат с невидимкой — переключаем на Общий чат
+    const bodyText = document.body.textContent || "";
+    for (const hid of hiddenUserIds) {
+      if (bodyText.includes(`Личный чат с ID ${hid}`)) {
+        const generalBtn = Array.from(document.querySelectorAll("button")).find(
+          (b) => b.textContent && b.textContent.trim() === "Общий чат"
+        );
+        if (generalBtn) generalBtn.click();
+        break;
+      }
+    }
+  }
+
+  async function pollHiddenUsers() {
+    try {
+      const res = await fetch("/api/self-block", { credentials: "same-origin", cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      hiddenUserIds = new Set((data.blocked_ids || []).map(String));
+      hideInvisibleUsersInUI();
+    } catch (e) {}
+  }
+
+  window.addEventListener("load", () => {
+    pollHiddenUsers();
+    setInterval(pollHiddenUsers, 3000);
+    const obs = new MutationObserver(hideInvisibleUsersInUI);
+    obs.observe(document.body, { childList: true, subtree: true });
+  });
 })();
