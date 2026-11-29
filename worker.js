@@ -488,6 +488,7 @@ const D1_STORAGE_WARNING_BYTES = 400_000_000;
 const CHAT_DUMP_PAGE_SIZE = 250;
 
 async function handlePresence(request, env, session) {
+  await ensureSelfBlockTable(env);
   if (request.method !== "GET" && request.method !== "POST") {
     return errorResponse("Метод не поддерживается.", 405);
   }
@@ -536,6 +537,9 @@ const result = await env.DB.prepare(
               OR (blocker_id = users.id AND blocked_id = ?)
          )
          AND COALESCE(presence.last_seen_at, 0) >= ?
+         AND NOT EXISTS (
+    SELECT 1 FROM user_self_blocks WHERE user_self_blocks.user_id = users.id
+  )
     ORDER BY users.id`,
  ).bind(session.id, session.id, session.id, now - PRESENCE_TTL_SECONDS).all();
 
@@ -716,6 +720,13 @@ async function handleChat(request, env, session) {
       "SELECT id, email FROM users WHERE id = ?",
       ).bind(targetId).first();
       if (!recipient) return errorResponse("Аккаунт собеседника не найден.", 404);
+      await ensureSelfBlockTable(env);
+const recipientSelfBlocked = await env.DB.prepare(
+  "SELECT user_id FROM user_self_blocks WHERE user_id = ?"
+).bind(targetId).first();
+if (recipientSelfBlocked) {
+  return errorResponse("Этот пользователь временно скрыл свой ID и отключил чат.", 403);
+}
       if (channel === "supreme") {
         const admins = await env.DB.prepare(
           "SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 2",
@@ -2331,6 +2342,7 @@ async function handleWorkerRequest(request, env) {
       if (pathname === "/api/rules") return await handleRules(request, env, session, false);
       if (pathname === "/api/admin/rules") return await handleRules(request, env, session, true);
       if (pathname === "/api/shop") return await handleShop(request, env, session, false);
+      if (pathname === "/api/self-block") return await handleSelfBlock(request, env, session);
       if (pathname === "/api/admin/shop") return await handleShop(request, env, session, true);
       return env.ASSETS.fetch(request);
     } catch (error) {
