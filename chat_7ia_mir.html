@@ -4263,19 +4263,29 @@ if (selectedRoomType === 'public') return targetId === 'ALL';
       text.textContent = typeof msg.text === 'string' ? msg.text : '';
       bubble.appendChild(text);
 
-      const imageSource = safeChatImageUrl(msg.imageDataUrl);
-      if (imageSource) {
-        const image = document.createElement('img');
-        image.src = imageSource;
-        image.className = 'msg-image';
-        image.alt = 'Фото';
-        bubble.appendChild(image);
+     const isGiftMsg = String(msg.id || '').startsWith('msg_gift_');
+        const imageSource = isGiftMsg
+          ? (typeof msg.imageDataUrl === 'string' ? msg.imageDataUrl.trim() : '')
+          : safeChatImageUrl(msg.imageDataUrl);
+        if (imageSource) {
+          const image = document.createElement('img');
+          image.src = imageSource;
+          image.className = 'msg-image';
+          image.alt = isGiftMsg ? 'Подарок' : 'Фото';
+          if (isGiftMsg) {
+            image.style.maxWidth = '160px';
+            image.style.maxHeight = '160px';
+            image.style.objectFit = 'contain';
+          }
+          bubble.appendChild(image);
 
-        const imageBadge = document.createElement('span');
-        imageBadge.className = 'msg-meta-badge';
-        imageBadge.textContent = `Сжато автоматически: ${Number(msg.imageSizeKb) || 0} КБ`;
-        bubble.appendChild(imageBadge);
-      }
+          if (!isGiftMsg) {
+            const imageBadge = document.createElement('span');
+            imageBadge.className = 'msg-meta-badge';
+            imageBadge.textContent = `Сжато автоматически: ${Number(msg.imageSizeKb) || 0} КБ`;
+            bubble.appendChild(imageBadge);
+          }
+        }
 
       if (msg.fileName) {
         const fileContainer = document.createElement('div');
