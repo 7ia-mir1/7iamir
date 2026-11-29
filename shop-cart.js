@@ -254,18 +254,66 @@
         };
       });
 
-      if (selectedItem) {
-        selBar.style.display = "flex";
-        selBar.innerHTML = `
-          <div><b>${selectedItem.name}</b> — <span style="color:#ffd700;font-size:18px;">${selectedItem.price} мон.</span></div>
-          <button class="shop-btn buy" id="btnBuyItem">Купить</button>`;
-        document.getElementById("btnBuyItem").onclick = () => buySelectedItem(selectedItem);
-      } else {
-        selBar.style.display = "none";
-      }
+      // Убираем лишнюю тёмную полоску
+    selBar.style.display = "none";
 
-     footer.innerHTML = `<button class="shop-btn" id="btnOtherGoods">Вернуться</button>`;
-      document.getElementById("btnOtherGoods").onclick = () => { activeCatId = null; selectedItem = null; renderShopView(); };
+    // Выстраиваем нижнюю панель: Вернуться слева, название по центру, Купить справа
+    footer.style.display = "flex";
+    footer.style.alignItems = "center";
+    footer.style.justifyContent = "space-between";
+    footer.style.gap = "12px";
+
+    const centerInfo = selectedItem
+      ? `<div style="flex:1; text-align:center; font-size:19px; font-weight:bold; color:#000000;">${selectedItem.name} — ${selectedItem.price} мон.</div>`
+      : `<div style="flex:1;"></div>`;
+
+    const buyBtnHtml = selectedItem
+      ? `<button class="shop-btn buy" id="btnBuyItem">Купить</button>`
+      : `<div style="min-width:100px;"></div>`;
+
+    footer.innerHTML = `
+      <button class="shop-btn" id="btnOtherGoods">Вернуться</button>
+      ${centerInfo}
+      ${buyBtnHtml}
+    `;
+
+    document.getElementById("btnOtherGoods").onclick = () => {
+      activeCatId = null;
+      selectedItem = null;
+      renderShopView();
+    };
+
+    if (selectedItem) {
+      document.getElementById("btnBuyItem").onclick = () => {
+        const oldModal = document.getElementById("shopBuyConfirmModal");
+        if (oldModal) oldModal.remove();
+
+        const modal = document.createElement("div");
+        modal.id = "shopBuyConfirmModal";
+        modal.style.cssText =
+          "position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:99999; display:flex; align-items:center; justify-content:center; padding:16px;";
+
+        modal.innerHTML = `
+          <div style="background:#fff9d6; color:#000000; border:3px solid #5c3a21; border-radius:14px; max-width:420px; width:100%; padding:24px; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,0.5);">
+            <div style="font-size:21px; font-weight:bold; margin-bottom:20px; line-height:1.4;">
+              Вы заплатите ${selectedItem.price} мон. за «${selectedItem.name}»
+            </div>
+            <div style="display:flex; justify-content:center; gap:14px;">
+              <button id="btnConfirmBuyYes" class="shop-btn buy" style="font-size:17px; padding:10px 20px;">Подтверждаю</button>
+              <button id="btnConfirmBuyNo" class="shop-btn" style="font-size:17px; padding:10px 20px;">Ошибся</button>
+            </div>
+          </div>
+        `;
+
+        document.body.appendChild(modal);
+
+        document.getElementById("btnConfirmBuyNo").onclick = () => modal.remove();
+        document.getElementById("btnConfirmBuyYes").onclick = async () => {
+          modal.remove();
+          await buySelectedItem(selectedItem);
+        };
+      };
+    }
     }
   }
 
