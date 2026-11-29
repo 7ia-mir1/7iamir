@@ -3115,15 +3115,14 @@ textarea.reply-flash-border {
 
           <div class="settings-panels">
             <section class="privacy-panel mode-settings" style="position: relative;">
-          <div class="privacy-panel-title" style="justify-content: flex-end; text-align: right;">⚙️ Режим и приватность</div>
-          <div class="privacy-option checkbox-option" style="justify-content: flex-end; gap: 8px;">
-            <label for="unlimitedChatToggle">🟢 Чат без ограничений:</label>
-            <input type="checkbox" id="unlimitedChatToggle" class="toggle-checkbox" checked>
-          </div>
-          <div class="privacy-option simulate-partner-option" style="justify-content: flex-end; gap: 8px;">
-            <label for="simulatePartnerStrictToggle" title="Собеседник включил принудительное стирание">Та сторона стирает всё:</label>
-            <input type="checkbox" id="simulatePartnerStrictToggle" class="toggle-checkbox">
-          </div>
+         <div class="privacy-option checkbox-option" style="display: flex; justify-content: flex-end; align-items: center; gap: 8px;">
+         <label for="unlimitedChatToggle" style="flex: 0 0 auto; width: auto; margin-left: auto; text-align: right;">🟢 Чат без ограничений:</label>
+         <input type="checkbox" id="unlimitedChatToggle" class="toggle-checkbox" checked>
+       </div>
+       <div class="privacy-option simulate-partner-option" style="display: flex; justify-content: flex-end; align-items: center; gap: 8px;">
+         <label for="simulatePartnerStrictToggle" title="Собеседник включил принудительное стирание" style="flex: 0 0 auto; width: auto; margin-left: auto; text-align: right;">Та сторона стирает всё:</label>
+         <input type="checkbox" id="simulatePartnerStrictToggle" class="toggle-checkbox">
+       </div>
           <div class="privacy-option select-option">
             <label for="autoDeleteMode">⌛ Стирать через 30 сек:</label>
             <select id="autoDeleteMode" class="privacy-select">
