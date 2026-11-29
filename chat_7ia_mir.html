@@ -4755,11 +4755,17 @@ replyBtn.addEventListener('click', () => {
   });
 
   function safeChatImageUrl(value) {
-    return typeof value === 'string' &&
-      /^data:image\/(?:jpeg|png|webp|gif|avif);base64,[A-Za-z0-9+/]+={0,2}$/i.test(value)
-      ? value
-      : null;
+  if (typeof value !== 'string') return null;
+  const v = value.trim();
+  if (!v) return null;
+  if (/^data:image\/[a-z0-9.+-]+;base64,/i.test(v)) return v;
+  try {
+    const url = new URL(v, location.href);
+    return ['http:', 'https:'].includes(url.protocol) ? url.href : null;
+  } catch {
+    return null;
   }
+}
 
   function safeChatFileUrl(value) {
     if (typeof value !== 'string' || !value) return null;
