@@ -156,8 +156,7 @@
                     <button id="beggarGreedyBtn" style="${btnStyleDanger}">Самому мало</button>
                 </div>
             `;
-
-            box.querySelector('#beggarTakeBtn').onclick = renderChoice;
+           box.querySelector('#beggarTakeBtn').onclick = () => renderChoice();
             box.querySelector('#beggarGreedyBtn').onclick = () => {
                 applyGreedPenalty(10);
                 incrementTodayCount();
