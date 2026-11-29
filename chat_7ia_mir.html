@@ -3114,25 +3114,25 @@ textarea.reply-flash-border {
           </div>
 
           <div class="settings-panels">
-            <section class="privacy-panel mode-settings">
-              <div class="privacy-panel-title">⚙️ Режим и приватность</div>
-              <div class="privacy-option checkbox-option">
-                <label for="unlimitedChatToggle">🟢 Чат без ограничений:</label>
-                <input type="checkbox" id="unlimitedChatToggle" class="toggle-checkbox" checked>
-              </div>
-              <div class="privacy-option select-option">
-                <label for="autoDeleteMode">⏳ Стирать через 30 сек:</label>
-                <select id="autoDeleteMode" class="privacy-select">
-                  <option value="off" selected>Выключено</option>
-                  <option value="both">30 сек — у обоих</option>
-                  <option value="me">30 сек — у меня</option>
-                </select>
-              </div>
-              <div class="privacy-option simulate-partner-option">
-                <label for="simulatePartnerStrictToggle" title="Тест: собеседник включил принудительное стирание">Тест: та сторона стирает всё:</label>
-                <input type="checkbox" id="simulatePartnerStrictToggle" class="toggle-checkbox">
-              </div>
-            </section>
+            <section class="privacy-panel mode-settings" style="position: relative;">
+          <div class="privacy-panel-title" style="justify-content: flex-end; text-align: right;">⚙️ Режим и приватность</div>
+          <div class="privacy-option checkbox-option" style="justify-content: flex-end; gap: 8px;">
+            <label for="unlimitedChatToggle">🟢 Чат без ограничений:</label>
+            <input type="checkbox" id="unlimitedChatToggle" class="toggle-checkbox" checked>
+          </div>
+          <div class="privacy-option simulate-partner-option" style="justify-content: flex-end; gap: 8px;">
+            <label for="simulatePartnerStrictToggle" title="Собеседник включил принудительное стирание">Та сторона стирает всё:</label>
+            <input type="checkbox" id="simulatePartnerStrictToggle" class="toggle-checkbox">
+          </div>
+          <div class="privacy-option select-option">
+            <label for="autoDeleteMode">⌛ Стирать через 30 сек:</label>
+            <select id="autoDeleteMode" class="privacy-select">
+              <option value="off" selected>Выключено</option>
+              <option value="both">30 сек — у обоих</option>
+              <option value="me">30 сек — у меня</option>
+            </select>
+          </div>
+        </section>
 
             <section class="privacy-panel save-settings">
               <div class="privacy-panel-title">🔒 Сохранение чата:</div>
