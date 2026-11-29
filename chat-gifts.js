@@ -45,7 +45,20 @@
       <circle cx="40" cy="32" r="8" fill="#ffd700"/>
     </svg>
     <span class="chat-blue-basket-lbl">Подарки</span>`;
-  document.body.appendChild(blueBasket);
+  const modePanel = document.querySelector(".privacy-panel.mode-settings");
+  if (modePanel) {
+    blueBasket.style.position = "absolute";
+    blueBasket.style.top = "4px";
+    blueBasket.style.left = "6px";
+    blueBasket.style.bottom = "auto";
+    blueBasket.style.right = "auto";
+    blueBasket.style.transform = "scale(0.82)";
+    blueBasket.style.transformOrigin = "top left";
+    blueBasket.style.zIndex = "5";
+    modePanel.appendChild(blueBasket);
+  } else {
+    document.body.appendChild(blueBasket);
+  }
 
   let activeItems = [];
   const giftBtn = Array.from(document.querySelectorAll("button")).find(b => b.textContent.includes("Подарки"));
