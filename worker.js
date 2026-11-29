@@ -2355,6 +2355,8 @@ async function handleWorkerRequest(request, env) {
       if (pathname === "/api/shop") return await handleShop(request, env, session, false);
       if (pathname === "/api/self-block") return await handleSelfBlock(request, env, session);
       if (pathname === "/api/admin/shop") return await handleShop(request, env, session, true);
+      if (pathname === "/api/beggar") return await handleBeggar(request, env, session, false);
+      if (pathname === "/api/admin/beggar") return await handleBeggar(request, env, session, true);
       return env.ASSETS.fetch(request);
     } catch (error) {
       console.error("Worker request failed:", error);
@@ -2362,6 +2364,80 @@ async function handleWorkerRequest(request, env) {
     }
 }
 
+async function handleBeggar(request, env, session, isAdmin) {
+    const db = env.DB;
+    const json = (data, status = 200) => new Response(JSON.stringify(data), {
+        status,
+        headers: { "Content-Type": "application/json; charset=utf-8" }
+    });
+
+    const defaults = {
+        title: "Нищий на площади",
+        text: "Подайте Христа ради копеечку страннику на пропитание... Доброе дело сторицей вернётся!",
+        dailyLimit: 2,
+        opt1Give: 1, opt1Reward: 6,
+        opt2Give: 5, opt2Reward: 16,
+        opt3Give: 10, opt3Reward: 40,
+        penaltyGreedy: 10,
+        penaltyCancel: 5,
+        thanksText: "Вы отдали нищему {amount} монет. Ваша доброта вознаграждена."
+    };
+
+    await db.prepare(`
+        CREATE TABLE IF NOT EXISTS beggar_settings (
+            id INTEGER PRIMARY KEY,
+            config TEXT NOT NULL,
+            updated_at TEXT
+        )
+    `).run();
+
+    if (request.method === "GET") {
+        const row = await db.prepare("SELECT config FROM beggar_settings WHERE id = 1").first();
+        let cfg = defaults;
+        if (row && row.config) {
+            try { cfg = Object.assign({}, defaults, JSON.parse(row.config)); } catch {}
+        }
+        return json({ ok: true, config: cfg });
+    }
+
+    if (request.method === "POST") {
+        if (!isAdmin || !session || session.role !== "admin") {
+            return json({ ok: false, error: "Только для администратора" }, 403);
+        }
+        let body = {};
+        try { body = await request.json(); } catch { return json({ ok: false, error: "Неверный формат данных" }, 400); }
+
+        const num = (v, fb) => {
+            const n = Math.floor(Number(v));
+            return Number.isFinite(n) && n >= 0 ? n : fb;
+        };
+
+        const cfg = {
+            title: String(body.title || defaults.title).trim(),
+            text: String(body.text || defaults.text).trim(),
+            dailyLimit: Math.max(1, num(body.dailyLimit, defaults.dailyLimit)),
+            opt1Give: Math.max(1, num(body.opt1Give, defaults.opt1Give)),
+            opt1Reward: num(body.opt1Reward, defaults.opt1Reward),
+            opt2Give: Math.max(1, num(body.opt2Give, defaults.opt2Give)),
+            opt2Reward: num(body.opt2Reward, defaults.opt2Reward),
+            opt3Give: Math.max(1, num(body.opt3Give, defaults.opt3Give)),
+            opt3Reward: num(body.opt3Reward, defaults.opt3Reward),
+            penaltyGreedy: num(body.penaltyGreedy, defaults.penaltyGreedy),
+            penaltyCancel: num(body.penaltyCancel, defaults.penaltyCancel),
+            thanksText: String(body.thanksText || defaults.thanksText).trim()
+        };
+
+        await db.prepare(`
+            INSERT INTO beggar_settings (id, config, updated_at)
+            VALUES (1, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET config = excluded.config, updated_at = excluded.updated_at
+        `).bind(JSON.stringify(cfg), new Date().toISOString()).run();
+
+        return json({ ok: true, config: cfg });
+    }
+
+    return json({ ok: false, error: "Method not allowed" }, 405);
+}
 async function handleBlocks(request, env, session) {
   const userId = session.id;
 
