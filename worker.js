@@ -2357,6 +2357,8 @@ async function handleWorkerRequest(request, env) {
       if (pathname === "/api/admin/shop") return await handleShop(request, env, session, true);
       if (pathname === "/api/beggar") return await handleBeggar(request, env, session, false);
       if (pathname === "/api/admin/beggar") return await handleBeggar(request, env, session, true);
+      if (pathname === "/api/detektiv") return await handleDetektiv(request, env, session, false);
+    if (pathname === "/api/admin/detektiv") return await handleDetektiv(request, env, session, true);
       return env.ASSETS.fetch(request);
     } catch (error) {
       console.error("Worker request failed:", error);
@@ -2429,6 +2431,66 @@ async function handleBeggar(request, env, session, isAdmin) {
 
         await db.prepare(`
             INSERT INTO beggar_settings (id, config, updated_at)
+            VALUES (1, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET config = excluded.config, updated_at = excluded.updated_at
+        `).bind(JSON.stringify(cfg), new Date().toISOString()).run();
+
+        return json({ ok: true, config: cfg });
+    }
+
+    return json({ ok: false, error: "Method not allowed" }, 405);
+}
+
+async function handleDetektiv(request, env, session, isAdmin) {
+    const db = env.DB;
+    const json = (data, status = 200) => new Response(JSON.stringify(data), {
+        status,
+        headers: { "Content-Type": "application/json; charset=utf-8" }
+    });
+
+    const defaults = {
+        mainTitle: "🕵️‍♂️ Сыскное Бюро Детектива",
+        mainSubtitle: "Розыск вашей единственной родной половинки по всем уровням биополей и цвету крови",
+        bonusTitle: "🎁 Премия +1000 монет на ваш счёт в Банке!",
+        bonusText: "Заполните личное досье для розыска вашей второй половинки (загрузите фото, укажите национальность, цвет крови и контакты) — и Детектив сразу переведёт 1000 монет на ваш банковский счёт!",
+        photoHint: "Фото автоматически уменьшается и адаптируется (до 10 шт., любые расширения и с телефона).",
+        submitBtnText: "✒ Сохранить досье и получить 1000 монет",
+        secondVisitTitle: "🕵️‍♂️ Послание от Главного Сыщика",
+        secondVisitText: "Ваша анкета уже принята в работу! Не тревожьте Детектива пустыми посещениями и вопросами — когда он отыщет вашу родную половинку, он сам пришлёт вам особое послание. Ступайте с миром!",
+        successAlert: "Поздравляем! Ваша анкета передана Детективу на розыск второй половинки.\n\nНа ваш счёт в Банке зачислена премия 1000 монет!"
+    };
+
+    await db.prepare(`
+        CREATE TABLE IF NOT EXISTS detektiv_settings (
+            id INTEGER PRIMARY KEY,
+            config TEXT NOT NULL,
+            updated_at TEXT
+        )
+    `).run();
+
+    if (request.method === "GET") {
+        const row = await db.prepare("SELECT config FROM detektiv_settings WHERE id = 1").first();
+        let cfg = defaults;
+        if (row && row.config) {
+            try { cfg = Object.assign({}, defaults, JSON.parse(row.config)); } catch {}
+        }
+        return json({ ok: true, config: cfg });
+    }
+
+    if (request.method === "POST") {
+        if (!isAdmin || !session || session.role !== "admin") {
+            return json({ ok: false, error: "Только для администратора" }, 403);
+        }
+        let body = {};
+        try { body = await request.json(); } catch { return json({ ok: false, error: "Неверный формат данных" }, 400); }
+
+        const cfg = {};
+        for (const key of Object.keys(defaults)) {
+            cfg[key] = String(body[key] !== undefined ? body[key] : defaults[key]).trim();
+        }
+
+        await db.prepare(`
+            INSERT INTO detektiv_settings (id, config, updated_at)
             VALUES (1, ?, ?)
             ON CONFLICT(id) DO UPDATE SET config = excluded.config, updated_at = excluded.updated_at
         `).bind(JSON.stringify(cfg), new Date().toISOString()).run();
