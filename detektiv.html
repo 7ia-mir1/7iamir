@@ -576,7 +576,8 @@
             localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
             GornitsaWallet.claimDetectiveBonus();
 
-            alert('Поздравляем! Ваша анкета передана Детективу на розыск второй половинки.\n\nНа ваш счёт в Банке зачислена премия 1000 монет!');
+           alert(detektivSuccessAlert);
+            
             loadDetectiveUI();
         }
 
@@ -586,8 +587,47 @@
             } else {
                 window.location.href = 'index.html?loc=detektiv';
             }
-        }
 
+        }
+let detektivSuccessAlert = 'Поздравляем! Ваша анкета передана Детективу на розыск второй половинки.\n\nНа ваш счёт в Банке зачислена премия 1000 монет!';
+
+        async function applyDetektivTexts() {
+            try {
+                const res = await fetch('/api/detektiv', { cache: 'no-store' });
+                const data = await res.json();
+                if (!data || !data.ok || !data.config) return;
+                const c = data.config;
+
+                const h1 = document.querySelector('.top-row h1');
+                if (h1 && c.mainTitle) h1.textContent = c.mainTitle;
+
+                const sub = document.querySelector('.top-row h1 + div');
+                if (sub && c.mainSubtitle) sub.textContent = c.mainSubtitle;
+
+                const bonusH2 = document.querySelector('#bonusBanner h2');
+                if (bonusH2 && c.bonusTitle) bonusH2.textContent = c.bonusTitle;
+
+                const bonusP = document.querySelector('#bonusBanner p');
+                if (bonusP && c.bonusText) bonusP.textContent = c.bonusText;
+
+                const photoHint = document.querySelector('#photoCounter + div');
+                if (photoHint && c.photoHint) photoHint.textContent = c.photoHint;
+
+                const saveBtn = document.getElementById('saveProfBtn');
+                if (saveBtn && c.submitBtnText) saveBtn.textContent = c.submitBtnText;
+
+                const secH2 = document.querySelector('#secondVisitDetectiveBox h2');
+                if (secH2 && c.secondVisitTitle) secH2.textContent = c.secondVisitTitle;
+
+                const secP = document.getElementById('secondVisitDetectiveText');
+                if (secP && c.secondVisitText) secP.textContent = c.secondVisitText;
+
+                if (c.successAlert) detektivSuccessAlert = c.successAlert;
+            } catch (e) {
+                console.error('Ошибка загрузки текстов детектива:', e);
+            }
+        }
+        applyDetektivTexts();
         loadDetectiveUI();
     </script>
     <script src="auth.js"></script>
