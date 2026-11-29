@@ -48,8 +48,8 @@
   const modePanel = document.querySelector(".privacy-panel.mode-settings");
   if (modePanel) {
     blueBasket.style.position = "absolute";
-    blueBasket.style.top = "4px";
-    blueBasket.style.left = "6px";
+  blueBasket.style.top = "-6px";
+blueBasket.style.left = "22px";
     blueBasket.style.bottom = "auto";
     blueBasket.style.right = "auto";
     blueBasket.style.transform = "scale(0.82)";
