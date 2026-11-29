@@ -513,6 +513,13 @@ async function handlePresence(request, env, session) {
   }
   
   if (request.method === "POST") {
+    await ensureSelfBlockTable(env);
+  const selfBlocked = await env.DB.prepare(
+    "SELECT user_id FROM user_self_blocks WHERE user_id = ?"
+  ).bind(session.id).first();
+  if (selfBlocked) {
+    return jsonResponse({ status: "ok", online: false });
+  }
     try {
       await env.DB.prepare(
         `INSERT INTO online_presence (user_id, last_seen_at) VALUES (?, ?)
