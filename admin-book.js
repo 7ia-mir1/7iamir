@@ -482,4 +482,423 @@
         visual.innerHTML = page.h;
         htmlArea.value = page.h;
 
-        if (window.G
+        if (window.GornitsaContent && typeof window.GornitsaContent.applyImages === 'function') {
+            await window.GornitsaContent.applyImages(visual);
+        }
+
+        await renderPageImagesStrip(page.h);
+        updateMoveButtonsState();
+        setStatus(`Выбрана страница ${page.p}`, false);
+    }
+
+    function switchEditorMode(mode) {
+        const visual = document.getElementById('ab_visualEditor');
+        const htmlArea = document.getElementById('ab_htmlEditor');
+        const btnV = document.getElementById('ab_modeVisualBtn');
+        const btnH = document.getElementById('ab_modeHtmlBtn');
+
+        if (mode === 'html' && editorMode !== 'html') {
+            htmlArea.value = normalizeEditorHtml(visual.innerHTML);
+            visual.style.display = 'none';
+            htmlArea.style.display = 'block';
+            btnV.classList.remove('active-mode');
+            btnH.classList.add('active-mode');
+            editorMode = 'html';
+        } else if (mode === 'visual' && editorMode !== 'visual') {
+            visual.innerHTML = htmlArea.value;
+            if (window.GornitsaContent && typeof window.GornitsaContent.applyImages === 'function') {
+                window.GornitsaContent.applyImages(visual);
+            }
+            htmlArea.style.display = 'none';
+            visual.style.display = 'block';
+            btnH.classList.remove('active-mode');
+            btnV.classList.add('active-mode');
+            editorMode = 'visual';
+        }
+    }
+
+    function normalizeEditorHtml(rawHtml) {
+        const doc = new DOMParser().parseFromString(rawHtml, 'text/html');
+        doc.querySelectorAll('img').forEach(img => {
+            const orig = img.getAttribute('data-orig-src');
+            if (orig && orig.startsWith('images/')) {
+                img.setAttribute('src', orig);
+                img.removeAttribute('data-orig-src');
+            }
+        });
+        return doc.body.innerHTML.trim();
+    }
+
+    function getCurrentEditorHtml() {
+        if (editorMode === 'html') {
+            return document.getElementById('ab_htmlEditor').value.trim();
+        }
+        return normalizeEditorHtml(document.getElementById('ab_visualEditor').innerHTML);
+    }
+
+    async function renderPageImagesStrip(html) {
+        const strip = document.getElementById('ab_imgStrip');
+        strip.innerHTML = '';
+
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const imgs = Array.from(doc.querySelectorAll('img'));
+
+        const visualImgs = document.getElementById('ab_visualEditor').querySelectorAll('img');
+        imgs.forEach((parsedImg, i) => {
+            const src = parsedImg.getAttribute('src') || '';
+            if (visualImgs[i] && src.startsWith('images/')) {
+                visualImgs[i].setAttribute('data-orig-src', src);
+            }
+        });
+
+        if (!imgs.length) {
+            strip.innerHTML = '<span style="font-size:13px; color:#6a4928;">На этой странице пока нет изображений.</span>';
+            return;
+        }
+
+        for (let idx = 0; idx < imgs.length; idx++) {
+            const src = imgs[idx].getAttribute('src') || '';
+            const name = src.startsWith('images/') ? src.slice('images/'.length) : src;
+            const resolvedSrc = src.startsWith('images/')
+                ? await window.GornitsaContent.resolveImage(name, src)
+                : src;
+
+            const card = document.createElement('div');
+            card.className = 'ab-img-card';
+            card.innerHTML = `
+                <img src="${resolvedSrc}" alt="Картинка">
+                <div class="ab-img-name">${name}</div>
+                <button type="button" class="ab-btn danger" style="padding:4px 6px; font-size:12px;">🗑 Удалить</button>
+            `;
+            card.querySelector('button').onclick = () => removeImageFromPage(src, name);
+            strip.appendChild(card);
+        }
+    }
+
+    async function removeImageFromPage(targetSrc, imageName) {
+        if (!confirm(`Удалить изображение «${imageName}» с этой страницы?`)) return;
+
+        let html = getCurrentEditorHtml();
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const targets = Array.from(doc.querySelectorAll('img')).filter(img => {
+            const s = img.getAttribute('src') || '';
+            return s === targetSrc || s === `images/${imageName}`;
+        });
+
+        targets.forEach(img => {
+            const parent = img.parentElement;
+            img.remove();
+            if (parent && (parent.classList.contains('book-img-row') || parent.classList.contains('book-img-grid')) && parent.children.length === 0) {
+                parent.remove();
+            }
+        });
+
+        const updatedHtml = doc.body.innerHTML.trim();
+        document.getElementById('ab_htmlEditor').value = updatedHtml;
+        const visual = document.getElementById('ab_visualEditor');
+        visual.innerHTML = updatedHtml;
+        if (window.GornitsaContent && typeof window.GornitsaContent.applyImages === 'function') {
+            await window.GornitsaContent.applyImages(visual);
+        }
+        await renderPageImagesStrip(updatedHtml);
+
+        const uploadedItem = uploadedImagesMap.get(imageName);
+        if (uploadedItem && uploadedItem.deletable) {
+            const usedElsewhere = bookData.pages.some(p => p.p !== selectedPageNum && p.h.includes(imageName));
+            if (!usedElsewhere) {
+                await window.GornitsaContent.deleteImage(uploadedItem);
+                uploadedImagesMap.delete(imageName);
+            }
+        }
+
+        setStatus('Картинка удалена со страницы. Нажмите «Сохранить», чтобы закрепить изменения.', false);
+    }
+
+    function compressImageToLimit(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    const maxDim = 900;
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        const scale = Math.min(maxDim / w, maxDim / h);
+                        w = Math.round(w * scale);
+                        h = Math.round(h * scale);
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+
+                    let quality = 0.85;
+                    let dataUrl = canvas.toDataURL('image/webp', quality);
+                    if (!dataUrl.startsWith('data:image/webp')) {
+                        dataUrl = canvas.toDataURL('image/jpeg', quality);
+                    }
+                    while (dataUrl.length * 0.75 > 235000 && quality > 0.35) {
+                        quality -= 0.1;
+                        dataUrl = canvas.toDataURL('image/jpeg', quality);
+                    }
+                    const mimeMatch = /^data:(image\/[a-z+]+);base64,/.exec(dataUrl);
+                    const mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+                    const byteSize = Math.round((dataUrl.length - dataUrl.indexOf(',') - 1) * 0.75);
+                    resolve({ dataUrl, mimeType, byteSize });
+                };
+                img.onerror = () => reject(new Error('Не удалось прочитать изображение.'));
+                img.src = e.target.result;
+            };
+            reader.onerror = () => reject(new Error('Ошибка чтения файла.'));
+            reader.readAsDataURL(file);
+        });
+    }
+
+    async function handleUploadBookImage() {
+        const input = document.getElementById('ab_imgFileInput');
+        const file = input && input.files && input.files[0];
+        if (!file) {
+            alert('Сначала выберите изображение на компьютере!');
+            return;
+        }
+        if (selectedPageNum === null) return;
+
+        setStatus('Сжатие и загрузка картинки...', false);
+        try {
+            const { dataUrl, mimeType, byteSize } = await compressImageToLimit(file);
+            const ext = mimeType === 'image/webp' ? 'webp' : 'jpg';
+            const fileName = `book-img-${Date.now()}.${ext}`;
+
+            const res = await window.GornitsaContent.saveImage(fileName, dataUrl, mimeType, byteSize);
+            if (res.item) {
+                uploadedImagesMap.set(fileName, res.item);
+            }
+
+            const imgBlock = `<div class="book-img-row"><img src="images/${fileName}" class="book-illust" alt="Иллюстрация"></div>`;
+            let currentHtml = getCurrentEditorHtml();
+            const headingMatch = /^(\s*<h[23][^>]*>[\s\S]*?<\/h[23]>)/i.exec(currentHtml);
+            if (headingMatch) {
+                currentHtml = headingMatch[1] + '\n' + imgBlock + '\n' + currentHtml.slice(headingMatch[1].length);
+            } else {
+                currentHtml = imgBlock + '\n' + currentHtml;
+            }
+
+            document.getElementById('ab_htmlEditor').value = currentHtml;
+            const visual = document.getElementById('ab_visualEditor');
+            visual.innerHTML = currentHtml;
+            if (window.GornitsaContent && typeof window.GornitsaContent.applyImages === 'function') {
+                await window.GornitsaContent.applyImages(visual);
+            }
+            await renderPageImagesStrip(currentHtml);
+            input.value = '';
+            setStatus('Картинка загружена и вставлена! Нажмите «Сохранить страницу».', false);
+        } catch (err) {
+            console.error(err);
+            setStatus('Ошибка загрузки картинки: ' + err.message, true);
+        }
+    }
+
+    function syncHeadingInHtml(html, title, level) {
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const firstHeading = doc.body.querySelector('h2.book-sec-heading, h3.book-sec-heading, h2, h3');
+
+        if (level === 'none') {
+            if (firstHeading && firstHeading.classList.contains('book-sec-heading')) {
+                firstHeading.remove();
+            }
+            return doc.body.innerHTML.trim();
+        }
+
+        const newH = doc.createElement(level);
+        newH.className = 'book-sec-heading';
+        newH.textContent = title;
+
+        if (firstHeading) {
+            firstHeading.replaceWith(newH);
+        } else {
+            doc.body.insertBefore(newH, doc.body.firstChild);
+        }
+        return doc.body.innerHTML.trim();
+    }
+
+    function rebuildAutoToc() {
+        const newToc = [];
+        let lastTitle = '';
+
+        bookData.pages.sort((a, b) => a.p - b.p);
+        bookData.pages.forEach(page => {
+            const hasH2 = /<h2\b/i.test(page.h);
+            const hasH3 = /<h3\b/i.test(page.h);
+            const title = (page.t || '').trim();
+            if (!title) return;
+
+            if (hasH2) {
+                newToc.push({ p: page.p, t: title, s: false });
+                lastTitle = title;
+            } else if (hasH3) {
+                newToc.push({ p: page.p, t: title, s: true });
+                lastTitle = title;
+            } else if (title !== lastTitle) {
+                const oldItem = bookData.toc.find(it => Number(it.p) === page.p);
+                newToc.push({ p: page.p, t: title, s: oldItem ? Boolean(oldItem.s) : true });
+                lastTitle = title;
+            }
+        });
+
+        bookData.toc = newToc;
+        renderTocPreview();
+        return newToc;
+    }
+
+    function renderTocPreview() {
+        const box = document.getElementById('ab_tocPreview');
+        if (!box) return;
+        box.innerHTML = bookData.toc.map(item => `
+            <div class="ab-toc-row ${item.s ? 'sub' : 'main'}">
+                <span>${item.s ? '↳ ' : '📘 '}${item.t}</span>
+                <span>стр. ${item.p}</span>
+            </div>
+        `).join('');
+    }
+
+    async function saveCurrentPageAndToc() {
+        if (isBusy || selectedPageNum === null) return;
+        const pageIndex = bookData.pages.findIndex(p => p.p === selectedPageNum);
+        if (pageIndex < 0) return;
+
+        const oldTitle = bookData.pages[pageIndex].t;
+        const newTitle = document.getElementById('ab_chapterTitle').value.trim() || oldTitle;
+        const tocLevel = document.getElementById('ab_tocLevel').value;
+        const syncGroup = document.getElementById('ab_syncChapterGroup').checked;
+
+        let newHtml = getCurrentEditorHtml();
+        newHtml = syncHeadingInHtml(newHtml, newTitle, tocLevel);
+
+        bookData.pages[pageIndex].t = newTitle;
+        bookData.pages[pageIndex].h = newHtml;
+
+        const pagesToSave = [bookData.pages[pageIndex]];
+
+        if (syncGroup && oldTitle && newTitle !== oldTitle) {
+            for (let i = pageIndex + 1; i < bookData.pages.length; i++) {
+                if (bookData.pages[i].t === oldTitle) {
+                    bookData.pages[i].t = newTitle;
+                    pagesToSave.push(bookData.pages[i]);
+                } else {
+                    break;
+                }
+            }
+            for (let i = pageIndex - 1; i >= 0; i--) {
+                if (bookData.pages[i].t === oldTitle) {
+                    bookData.pages[i].t = newTitle;
+                    pagesToSave.push(bookData.pages[i]);
+                } else {
+                    break;
+                }
+            }
+        }
+
+        isBusy = true;
+        updateMoveButtonsState();
+        setStatus('Сохранение страницы и обновление Содержания...', false);
+        try {
+            for (const p of pagesToSave) {
+                await window.GornitsaContent.saveContent('book', `page:${p.p}`, JSON.stringify(p));
+            }
+            const newToc = rebuildAutoToc();
+            await window.GornitsaContent.saveContent('book', 'toc', JSON.stringify(newToc));
+
+            document.getElementById('ab_htmlEditor').value = newHtml;
+            const visual = document.getElementById('ab_visualEditor');
+            visual.innerHTML = newHtml;
+            if (window.GornitsaContent && typeof window.GornitsaContent.applyImages === 'function') {
+                await window.GornitsaContent.applyImages(visual);
+            }
+            renderPageList();
+            setStatus(`✔ Сохранено! Содержание обновлено (${newToc.length} пунктов).`, false);
+        } catch (err) {
+            console.error(err);
+            setStatus('✖ Ошибка сохранения: ' + err.message, true);
+        } finally {
+            isBusy = false;
+            updateMoveButtonsState();
+        }
+    }
+
+    async function addNewBookPage() {
+        if (isBusy) return;
+        const title = prompt('Введите название новой главы:', 'Новая глава');
+        if (!title || !title.trim()) return;
+
+        const maxP = bookData.pages.reduce((m, p) => Math.max(m, p.p), 0);
+        const newPage = {
+            p: maxP + 1,
+            t: title.trim(),
+            h: `<h3 class="book-sec-heading">${title.trim()}</h3>\n<p>Текст новой главы...</p>`
+        };
+
+        bookData.pages.push(newPage);
+        isBusy = true;
+        updateMoveButtonsState();
+        setStatus('Создание новой главы...', false);
+        try {
+            await window.GornitsaContent.saveContent('book', `page:${newPage.p}`, JSON.stringify(newPage));
+            const newToc = rebuildAutoToc();
+            await window.GornitsaContent.saveContent('book', 'toc', JSON.stringify(newToc));
+            renderPageList();
+            await selectPage(newPage.p);
+            setStatus(`✔ Глава добавлена (стр. ${newPage.p}), Содержание обновлено.`, false);
+        } catch (err) {
+            setStatus('✖ Ошибка добавления: ' + err.message, true);
+        } finally {
+            isBusy = false;
+            updateMoveButtonsState();
+        }
+    }
+
+    async function deleteCurrentBookPage() {
+        if (isBusy || selectedPageNum === null) return;
+        const page = bookData.pages.find(p => p.p === selectedPageNum);
+        if (!page) return;
+        if (!confirm(`Удалить страницу ${page.p} («${page.t}»)? Содержание пересчитается автоматически.`)) return;
+
+        isBusy = true;
+        updateMoveButtonsState();
+        setStatus('Удаление страницы...', false);
+        try {
+            await window.GornitsaContent.deleteContent('book', `page:${page.p}`);
+            bookData.pages = bookData.pages.filter(p => p.p !== page.p);
+            const newToc = rebuildAutoToc();
+            await window.GornitsaContent.saveContent('book', 'toc', JSON.stringify(newToc));
+
+            renderPageList();
+            if (bookData.pages.length) {
+                await selectPage(bookData.pages[0].p);
+            }
+            setStatus('✔ Страница удалена, Содержание обновлено.', false);
+        } catch (err) {
+            setStatus('✖ Ошибка удаления: ' + err.message, true);
+        } finally {
+            isBusy = false;
+            updateMoveButtonsState();
+        }
+    }
+
+    function waitAndMountBookAdmin(attempts) {
+        if (document.getElementById('adminBookWrap')) return;
+        const detektivWrap = document.getElementById('adminDetektivWrap');
+        if (detektivWrap || attempts <= 0) {
+            mountBookAdmin();
+        } else {
+            setTimeout(() => waitAndMountBookAdmin(attempts - 1), 150);
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => waitAndMountBookAdmin(20));
+    } else {
+        waitAndMountBookAdmin(20);
+    }
+})();
