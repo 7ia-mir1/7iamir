@@ -2564,7 +2564,152 @@ async function handleBlocks(request, env, session) {
 
   return errorResponse("Метод не поддерживается.", 405);
 }
+async function ensureLibraryTables(env) {
+  await env.DB.batch([
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS library_books (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      author TEXT NOT NULL DEFAULT '',
+      description TEXT NOT NULL DEFAULT '',
+      page_count INTEGER NOT NULL DEFAULT 1,
+      position INTEGER NOT NULL DEFAULT 0,
+      is_hidden INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    )`),
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS library_book_content (
+      book_id TEXT PRIMARY KEY,
+      pages_json TEXT NOT NULL,
+      toc_json TEXT NOT NULL
+    )`)
+  ]);
+}
 
+async function handleLibrary(request, env, session, isAdminRoute) {
+  await ensureLibraryTables(env);
+  const url = new URL(request.url);
+  const id = (url.searchParams.get("id") || "").trim();
+  const now = Math.floor(Date.now() / 1000);
+
+  if (request.method === "GET") {
+    if (id) {
+      const book = await env.DB.prepare(
+        `SELECT id, title, author, description, page_count, position, is_hidden, created_at, updated_at
+         FROM library_books WHERE id = ?`
+      ).bind(id).first();
+      if (!book || (!isAdminRoute && book.is_hidden)) {
+        return errorResponse("Книга не найдена.", 404);
+      }
+      const content = await env.DB.prepare(
+        "SELECT pages_json, toc_json FROM library_book_content WHERE book_id = ?"
+      ).bind(id).first();
+      return jsonResponse({
+        book,
+        pages: content ? JSON.parse(content.pages_json) : [],
+        toc: content ? JSON.parse(content.toc_json) : []
+      });
+    }
+
+    const query = isAdminRoute
+      ? "SELECT id, title, author, description, page_count, position, is_hidden, created_at, updated_at FROM library_books ORDER BY position ASC, created_at DESC"
+      : "SELECT id, title, author, description, page_count, position, is_hidden, created_at, updated_at FROM library_books WHERE is_hidden = 0 ORDER BY position ASC, created_at DESC";
+    const rows = await env.DB.prepare(query).all();
+    return jsonResponse({ books: rows.results || [] });
+  }
+
+  if (!isAdminRoute) return errorResponse("Метод не поддерживается.", 405);
+
+  if (request.method === "POST") {
+    const body = await readJson(request);
+    if (!body) return errorResponse("Ожидается JSON-объект.");
+
+    if (body.action === "reorder" && Array.isArray(body.order)) {
+      const stmts = body.order.map((bookId, idx) =>
+        env.DB.prepare("UPDATE library_books SET position = ?, updated_at = ? WHERE id = ?")
+          .bind(idx, now, String(bookId))
+      );
+      if (stmts.length) await env.DB.batch(stmts);
+      return jsonResponse({ status: "ok" });
+    }
+
+    if (body.action === "toggle_hidden") {
+      const bookId = String(body.id || "").trim();
+      const hidden = body.is_hidden ? 1 : 0;
+      await env.DB.prepare("UPDATE library_books SET is_hidden = ?, updated_at = ? WHERE id = ?")
+        .bind(hidden, now, bookId).run();
+      return jsonResponse({ status: "ok", is_hidden: hidden });
+    }
+
+    if (body.action === "save_book") {
+      const bookId = (typeof body.id === "string" && body.id.trim())
+        ? body.id.trim()
+        : "lib_" + Date.now() + "_" + crypto.randomUUID().slice(0, 5);
+      const title = String(body.title || "").trim().slice(0, 200);
+      const author = String(body.author || "").trim().slice(0, 150);
+      const description = String(body.description || "").trim().slice(0, 500);
+      if (!title) return errorResponse("Укажите название книги.");
+
+      const pages = Array.isArray(body.pages) ? body.pages : null;
+      const toc = Array.isArray(body.toc) ? body.toc : null;
+      const pagesJson = pages ? JSON.stringify(pages) : null;
+      const tocJson = toc ? JSON.stringify(toc) : null;
+
+      if (pagesJson && new TextEncoder().encode(pagesJson).byteLength > 1800000) {
+        return errorResponse("Текст книги слишком большой для одной записи D1 (лимит ~1.8 МБ текста).", 413);
+      }
+
+      const existing = await env.DB.prepare("SELECT id, position, page_count FROM library_books WHERE id = ?").bind(bookId).first();
+      const pageCount = pages ? Math.max(1, pages.length) : (existing ? existing.page_count : 1);
+
+      let position = existing ? existing.position : 0;
+      if (!existing) {
+        const maxPos = await env.DB.prepare("SELECT COALESCE(MAX(position), -1) AS m FROM library_books").first();
+        position = Number(maxPos?.m ?? -1) + 1;
+      }
+
+      const stmts = [
+        env.DB.prepare(
+          `INSERT INTO library_books (id, title, author, description, page_count, position, is_hidden, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)
+           ON CONFLICT(id) DO UPDATE SET
+             title = excluded.title,
+             author = excluded.author,
+             description = excluded.description,
+             page_count = excluded.page_count,
+             updated_at = excluded.updated_at`
+        ).bind(bookId, title, author, description, pageCount, position, now, now)
+      ];
+
+      if (pagesJson !== null && tocJson !== null) {
+        stmts.push(
+          env.DB.prepare(
+            `INSERT INTO library_book_content (book_id, pages_json, toc_json)
+             VALUES (?, ?, ?)
+             ON CONFLICT(book_id) DO UPDATE SET
+               pages_json = excluded.pages_json,
+               toc_json = excluded.toc_json`
+          ).bind(bookId, pagesJson, tocJson)
+        );
+      }
+
+      await env.DB.batch(stmts);
+      return jsonResponse({ status: "ok", id: bookId, page_count: pageCount }, 201);
+    }
+
+    return errorResponse("Неизвестное действие.");
+  }
+
+  if (request.method === "DELETE") {
+    if (!id) return errorResponse("Укажите id книги.");
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM library_book_content WHERE book_id = ?").bind(id),
+      env.DB.prepare("DELETE FROM library_books WHERE id = ?").bind(id)
+    ]);
+    return jsonResponse({ status: "ok", id });
+  }
+
+  return errorResponse("Метод не поддерживается.", 405);
+}
 export default {
   async fetch(request, env) {
     return withSecurityHeaders(await handleWorkerRequest(request, env));
