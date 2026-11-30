@@ -2358,7 +2358,9 @@ async function handleWorkerRequest(request, env) {
       if (pathname === "/api/beggar") return await handleBeggar(request, env, session, false);
       if (pathname === "/api/admin/beggar") return await handleBeggar(request, env, session, true);
       if (pathname === "/api/detektiv") return await handleDetektiv(request, env, session, false);
-    if (pathname === "/api/admin/detektiv") return await handleDetektiv(request, env, session, true);
+    if (pathname === "/api/library") return await handleLibrary(request, env, session, false);
+      if (pathname === "/api/admin/library") return await handleLibrary(request, env, session, true);
+      if (pathname === "/api/admin/detektiv") return await handleDetektiv(request, env, session, true);
       return env.ASSETS.fetch(request);
     } catch (error) {
       console.error("Worker request failed:", error);
