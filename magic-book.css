@@ -212,8 +212,11 @@ h3.book-sec-heading {
     color: #fff;
 }
 .book-btn.arrow-btn {
-    padding: 5px 11px;
-    font-size: 15px;
+    padding: 2px 14px;
+    font-size: 22px;
+    line-height: 1;
+    font-family: Arial, sans-serif;
+    min-width: 42px;
 }
 .book-btn.close-btn {
     background: linear-gradient(to bottom, #8b0000, #500000);
