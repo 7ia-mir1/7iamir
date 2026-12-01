@@ -40,13 +40,13 @@
             }
         } catch (e) { /* используем цену по умолчанию */ }
 
-        if (priceArchiv > 0 && window.Wallet && typeof window.Wallet.spend === 'function') {
-            const paid = await window.Wallet.spend(priceArchiv, 'Просмотр архива диагностик в Сундуке');
-            if (!paid) {
-                alert(`Недостаточно монет для открытия Сундука! Требуется ${priceArchiv} монет.`);
-                return;
-            }
-        }
+        if (priceArchiv > 0 && window.GornitsaWallet && typeof window.GornitsaWallet.payCash === 'function') {
+    const res = window.GornitsaWallet.payCash(priceArchiv, 'sunduk_archive', 'Открытие Сундука (Архив диагностик)');
+    if (!res.ok) {
+        alert(res.msg || `Недостаточно монет для открытия Сундука! Требуется ${priceArchiv} монет.`);
+        return;
+    }
+}
 
         const overlay = ensureArchiveModal();
         document.getElementById('diagModalTitle').textContent = 'Сундук — Архив ваших диагностик';
