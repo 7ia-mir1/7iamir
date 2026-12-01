@@ -273,4 +273,17 @@
             saveAdminDiagData({ texts: cfg.texts });
         };
     };
+    // Автоматическое встраивание в admin.html без правки разметки
+    document.addEventListener('DOMContentLoaded', () => {
+        if (!document.getElementById('adminDiagnostikaAutoRoot')) {
+            const host = document.querySelector('.admin-container, main, .container, body');
+            if (host) {
+                const wrap = document.createElement('div');
+                wrap.id = 'adminDiagnostikaAutoRoot';
+                wrap.style.cssText = 'max-width: 1200px; margin: 24px auto; padding: 0 16px;';
+                host.appendChild(wrap);
+                window.renderAdminDiagnostikaPanel(wrap);
+            }
+        }
+    });
 })();
