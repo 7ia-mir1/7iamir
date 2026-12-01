@@ -273,26 +273,33 @@
             saveAdminDiagData({ texts: cfg.texts });
         };
     };
-    // Автоматическое встраивание в admin.html без правки разметки
-    // Встраивание стандартной кнопки вкладки в панель навигации admin.html
+    // Встраивание коричневой плашки-кнопки в едином стиле admin.html
     document.addEventListener('DOMContentLoaded', () => {
-        const scrollMain = document.querySelector('main.admin-scroll') || document.body;
-        const navContainer = document.querySelector('.tabs, .tab-bar, .admin-tabs, .sub-nav, .nav-tabs')
-            || document.querySelector('main.admin-scroll > div:nth-child(3)');
+        const allButtons = Array.from(document.querySelectorAll('button'));
+        const anchorBtn = allButtons.find(b =>
+            b.textContent.includes('Изба-читальня') ||
+            b.textContent.includes('Волшебная книга') ||
+            b.textContent.includes('Кабинет Детектива') ||
+            b.textContent.includes('Нищий на площади')
+        );
 
-        let panelWrap = document.getElementById('adminDiagnostikaPanelWrap');
-        if (!panelWrap) {
-            panelWrap = document.createElement('div');
-            panelWrap.id = 'adminDiagnostikaPanelWrap';
-            panelWrap.style.cssText = 'display:none; margin-top:16px;';
-            scrollMain.appendChild(panelWrap);
-        }
+        const hostContainer = anchorBtn
+            ? anchorBtn.parentElement
+            : (document.querySelector('main.admin-scroll') || document.body);
 
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'tab-btn action-btn';
-        btn.style.cssText = 'cursor:pointer; margin:4px;';
-        btn.innerHTML = '🔮 Диагностика пар';
+        if (anchorBtn && anchorBtn.className) {
+            btn.className = anchorBtn.className;
+        }
+        btn.style.cssText = anchorBtn
+            ? anchorBtn.style.cssText
+            : 'width:100%; padding:14px 20px; margin-top:12px; background:#3a200a; color:#ffd700; border:2px solid #8b5a2b; border-radius:10px; font-size:17px; font-weight:bold; cursor:pointer; text-align:center;';
+        btn.innerHTML = '🔮 Диагностика пар — таблицы, даты, декады и тексты';
+
+        const panelWrap = document.createElement('div');
+        panelWrap.id = 'adminDiagnostikaPanelWrap';
+        panelWrap.style.cssText = 'display:none; width:100%; margin-top:12px; text-align:left;';
 
         let isLoaded = false;
         btn.onclick = async () => {
@@ -301,10 +308,6 @@
                 panelWrap.style.display = 'none';
                 return;
             }
-            // Скрываем другие открытые секции вкладок, если они есть
-            document.querySelectorAll('.tab-content, .admin-section-panel').forEach(el => {
-                if (el !== panelWrap) el.style.display = 'none';
-            });
             panelWrap.style.display = 'block';
             if (!isLoaded) {
                 await window.renderAdminDiagnostikaPanel(panelWrap);
@@ -313,11 +316,12 @@
             panelWrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
         };
 
-        if (navContainer) {
-            navContainer.appendChild(btn);
+        if (anchorBtn) {
+            anchorBtn.after(btn);
+            btn.after(panelWrap);
         } else {
-            const topRow = document.querySelector('.top-row');
-            if (topRow) topRow.after(btn);
+            hostContainer.appendChild(btn);
+            hostContainer.appendChild(panelWrap);
         }
     });
 })();
