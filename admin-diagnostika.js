@@ -51,6 +51,33 @@
         ).join('');
 
         root.innerHTML = `
+        <style>
+                #adminDiagnostikaPanelWrap,
+                #adminDiagnostikaPanelWrap * {
+                    color: #000000 !important;
+                }
+                #adminDiagnostikaPanelWrap button {
+                    color: #ffffff !important;
+                }
+                #adminDiagnostikaPanelWrap textarea {
+                    min-height: 260px !important;
+                    height: auto !important;
+                    font-size: 15px !important;
+                    line-height: 1.5 !important;
+                    color: #000000 !important;
+                    background: #ffffff !important;
+                    border: 1.5px solid #555555 !important;
+                    border-radius: 6px !important;
+                    box-sizing: border-box !important;
+                }
+                #adminDiagnostikaPanelWrap input[type="text"],
+                #adminDiagnostikaPanelWrap input[type="number"],
+                #adminDiagnostikaPanelWrap select {
+                    color: #000000 !important;
+                    background: #ffffff !important;
+                    font-size: 15px !important;
+                }
+            </style>
             <div style="background:#fff; border:1px solid #d0d7de; border-radius:12px; padding:20px; font-family:Arial, sans-serif; color:#1f2328;">
                 <h2 style="margin-top:0;">Управление Диагностикой пар (Лесовичок и Сундук)</h2>
 
