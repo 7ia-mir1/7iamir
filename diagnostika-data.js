@@ -4,8 +4,8 @@ window.DIAGNOSTIKA_DEFAULT_DATA = {
         diagnostika: 10,
         archiv: 1
     },
-    images: {
-    viewer_m: 'images/embedded-index-027.webp',
+images: {
+    viewer_m: 'images/viewer_m.png',
     viewer_w: 'images/embedded-index-028.webp'
 },
     transitions: [
