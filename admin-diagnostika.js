@@ -215,14 +215,14 @@
                     <div class="diag-acc-body">
                         <div style="position:sticky; top:0; z-index:20; background:#f6f8fa; padding:10px 12px; border:1px solid #d0d7de; border-radius:8px; margin-bottom:12px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; box-shadow:0 2px 6px rgba(0,0,0,0.08);">
                 <label for="admSectionSelect" style="font-weight:bold; color:#000;">Выберите раздел:</label>
-                <select id="admSectionSelect" style="padding:8px; font-size:15px; flex:1; min-width:260px;">
-                    <option value="ui">Заголовки уровней, шапки и тексты интерфейса</option>
+               <select id="admSectionSelect" style="padding:8px; font-size:15px; flex:1; min-width:260px;">
                     <option value="app5">Приложение № 5 — Реакции знаков Зодиака (оси 1-1, 2-12, 3-11, 4-10, 5-9, 6-8, 7-7)</option>
                     <option value="app5_overrides">Приложение № 5.2 — Поправки мягких годов мужчины</option>
                     <option value="app6_7">Приложения № 6 и № 7 — Интересы в жизни</option>
                     <option value="app8">Приложение № 8 — Сочетания групп крови (32 пары)</option>
                     <option value="app9_10">Приложения № 9 и № 10 — Годы рождения и разница возраста</option>
                     <option value="levels6to15">Уровни 6–15 — Памятка для самостоятельной проверки</option>
+                    <option value="ui">Заголовки уровней, шапки и тексты интерфейса</option>
                 </select>
                 <button type="button" id="saveAppTextsTopBtn" style="padding:10px 18px; background:#1a7f37; color:#ffffff; border:none; border-radius:6px; font-size:15px; font-weight:bold; cursor:pointer;">
                     💾 Сохранить изменения
@@ -282,7 +282,7 @@ if (sec === 'ui') {
                         <div style="margin-bottom:6px;">
                             <code style="background:#eaeef2; padding:4px 8px; border-radius:4px; font-weight:bold;">${escapeHtml(k)}</code>
                         </div>
-                        <textarea data-ui-key="${escapeHtml(k)}" style="width:100%; padding:8px; min-height:54px;">${escapeHtml(val || '')}</textarea>
+                        <input type="text" data-ui-key="${escapeHtml(k)}" value="${escapeHtml(val || '')}" style="width:100%; padding:8px; font-size:15px; box-sizing:border-box;">
                     </div>
                 `).join('');
                 return;
