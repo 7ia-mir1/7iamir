@@ -563,7 +563,7 @@
             if (bCard) {
               lvl3Html = `
                     <div class="diag-report-level ${bCard.color}">
-                        <h4>${UI.lvl3Prefix || 'Уровень 3. Темперамент и близкие взаимоотношения'}${bCard.title ? ' — ' + bCard.title : ` (${vec}) [${p1.blood} - ${p2.blood}]`}</h4>
+                       <h4>${UI.lvl3Prefix || 'Уровень 3. Темперамент и близкие взаимоотношения'}</h4>
                         <div>${bCard.text}</div>
                     </div>
                 `;
@@ -608,7 +608,7 @@
        const hasConflicts = [lvl1Card, lvl2Card, lvl4Card, lvl5Card].some(c => c && c.color !== 'green') ||
             (lvl3Html.includes('diag-report-level red') || lvl3Html.includes('diag-report-level yellow'));
 
-        const reportHtml = `
+       const reportHtml = `
             <div style="margin-bottom:14px; padding:10px 14px; background:#f3e9dc; border-radius:8px; border:1px solid #c9b393; color:#000;">
                 <b>Смотрит:</b> ${state.viewer === 'M' ? (UI.viewerManOption || 'Мужчина') : (UI.viewerWomanOption || 'Женщина')}<br>
                 <b>1-й партнёр:</b> ${p1Label}<br>
@@ -616,29 +616,28 @@
             </div>
 
             <div class="diag-report-level ${lvl1Card.color}">
-                <h4>${UI.lvl1Prefix || 'Уровень 1. Взаимоотношения характеров'} (${lvl1Card.title || ''})</h4>
+                <h4>${UI.lvl1Prefix || 'Уровень 1. Взаимоотношения характеров'}</h4>
                 <div>${lvl1Card.text}</div>
             </div>
 
             <div class="diag-report-level ${lvl2Card.color}">
-                <h4>${UI.lvl2Prefix || 'Уровень 2. Интересы в жизни'} (${lvl2Card.title || ''})</h4>
+                <h4>${UI.lvl2Prefix || 'Уровень 2. Интересы в жизни'}</h4>
                 <div>${lvl2Card.text}</div>
             </div>
 
             ${lvl3Html}
 
             <div class="diag-report-level ${lvl4Card.color}">
-                <h4>${UI.lvl4Prefix || 'Уровень 4. Социальные характеры'} (${p1Animal.name} и ${p2Animal.name} — ${lvl4Card.title || ''})</h4>
+                <h4>${UI.lvl4Prefix || 'Уровень 4. Социальные характеры'}</h4>
                 <div>${lvl4Card.text}</div>
             </div>
 
             <div class="diag-report-level ${lvl5Card.color}">
-                <h4>${UI.lvl5Prefix || 'Уровень 5. Разница в возрасте'} (мужчина старше на ${ageDiff} лет — ${lvl5Card.title || ''})</h4>
+                <h4>${UI.lvl5Prefix || 'Уровень 5. Разница в возрасте'}</h4>
                 <div>${lvl5Card.text}</div>
             </div>
 
             <div class="diag-report-level">
-                <h4>${UI.lvl6to15Header || 'Уровни 6–15. Наблюдаемые уровни при личном общении и встрече'}</h4>
                 <div>${cfg.levels6to15 || ''}</div>
             </div>
 
