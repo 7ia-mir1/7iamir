@@ -8,82 +8,103 @@
         st.id = STYLE_ID;
         st.textContent = `
             .rich-wrap {
-                border: 1.5px solid #555555;
+                border: 2px solid #333333;
                 border-radius: 8px;
                 background: #ffffff;
                 margin-top: 6px;
-                margin-bottom: 10px;
+                margin-bottom: 12px;
                 overflow: hidden;
             }
             .rich-toolbar {
                 display: flex;
                 flex-wrap: wrap;
-                gap: 5px;
+                gap: 6px;
                 align-items: center;
-                padding: 7px 10px;
-                background: #eef2f6;
-                border-bottom: 1px solid #c5cfd9;
+                padding: 8px 10px;
+                background: #e6ecf2;
+                border-bottom: 1.5px solid #8c959f;
                 user-select: none;
             }
             .rich-toolbar button.rt-btn {
-                min-width: 32px;
-                height: 30px;
-                padding: 0 8px;
+                min-width: 36px;
+                height: 34px;
+                padding: 0 10px;
                 background: #ffffff !important;
                 color: #000000 !important;
-                border: 1px solid #9aa5b1 !important;
-                border-radius: 5px;
-                font-size: 14px;
+                border: 1.5px solid #444444 !important;
+                border-radius: 6px !important;
+                font-family: Arial, sans-serif !important;
+                font-size: 14px !important;
+                font-weight: bold !important;
+                line-height: 1 !important;
                 cursor: pointer;
                 display: inline-flex;
                 align-items: center;
                 justify-content: center;
+                gap: 5px;
+                box-shadow: 0 1px 2px rgba(0,0,0,0.12);
+            }
+            .rich-toolbar button.rt-btn * {
+                color: #000000 !important;
+            }
+            .rich-toolbar button.rt-btn svg {
+                width: 16px;
+                height: 16px;
+                stroke: #000000 !important;
+                fill: none;
+                stroke-width: 2.2;
+                flex-shrink: 0;
             }
             .rich-toolbar button.rt-btn:hover {
-                background: #dce6f2 !important;
+                background: #d0e1f9 !important;
+                border-color: #000000 !important;
             }
             .rich-toolbar select.rt-sel {
-                height: 30px;
-                padding: 0 6px;
-                font-size: 13px !important;
+                height: 34px;
+                padding: 0 8px;
+                font-family: Arial, sans-serif !important;
+                font-size: 14px !important;
+                font-weight: bold !important;
                 color: #000000 !important;
                 background: #ffffff !important;
-                border: 1px solid #9aa5b1 !important;
-                border-radius: 5px;
+                border: 1.5px solid #444444 !important;
+                border-radius: 6px !important;
                 cursor: pointer;
             }
             .rich-toolbar label.rt-color {
                 display: inline-flex;
                 align-items: center;
-                gap: 4px;
-                height: 30px;
-                padding: 0 7px;
-                background: #ffffff;
-                border: 1px solid #9aa5b1;
-                border-radius: 5px;
-                font-size: 13px;
+                gap: 6px;
+                height: 34px;
+                padding: 0 9px;
+                background: #ffffff !important;
+                border: 1.5px solid #444444 !important;
+                border-radius: 6px !important;
+                font-family: Arial, sans-serif !important;
+                font-size: 14px !important;
+                font-weight: bold !important;
                 color: #000000 !important;
                 cursor: pointer;
             }
             .rich-toolbar label.rt-color input[type="color"] {
-                width: 22px;
-                height: 20px;
-                border: none;
+                width: 24px;
+                height: 22px;
+                border: 1px solid #666;
                 padding: 0;
                 background: transparent;
                 cursor: pointer;
             }
             .rich-sep {
-                width: 1px;
-                height: 22px;
-                background: #c5cfd9;
+                width: 1.5px;
+                height: 24px;
+                background: #9aa5b1;
                 margin: 0 2px;
             }
             .rich-area {
-                min-height: 240px;
-                max-height: 520px;
+                min-height: 260px;
+                max-height: 540px;
                 overflow-y: auto;
-                padding: 12px 14px;
+                padding: 14px 16px;
                 font-family: Georgia, "Times New Roman", serif;
                 font-size: 16px;
                 line-height: 1.55;
@@ -95,7 +116,7 @@
                 margin: 0 0 8px 0;
             }
             .rich-area ul, .rich-area ol {
-                margin: 6px 0 8px 22px;
+                margin: 6px 0 8px 24px;
             }
         `;
         document.head.appendChild(st);
@@ -128,26 +149,38 @@
             <button type="button" class="rt-btn" data-cmd="strikeThrough" title="Зачёркнутый"><s>S</s></button>
             <span class="rich-sep"></span>
             <select class="rt-sel" data-act="fontSize" title="Размер шрифта">
-                <option value="3">Обычный</option>
+                <option value="3">Обычный шрифт</option>
                 <option value="2">Мелкий</option>
                 <option value="4">Крупный</option>
                 <option value="5">Заголовок</option>
                 <option value="6">Большой</option>
             </select>
-            <label class="rt-color" title="Цвет текста">А <input type="color" data-act="foreColor" value="#000000"></label>
-            <label class="rt-color" title="Цвет выделения">Маркер <input type="color" data-act="hiliteColor" value="#fff59d"></label>
+            <label class="rt-color" title="Цвет текста">Цвет текста <input type="color" data-act="foreColor" value="#000000"></label>
+            <label class="rt-color" title="Цвет маркера">Маркер <input type="color" data-act="hiliteColor" value="#fff59d"></label>
             <span class="rich-sep"></span>
-            <button type="button" class="rt-btn" data-cmd="justifyLeft" title="По левому краю">⬅</button>
-            <button type="button" class="rt-btn" data-cmd="justifyCenter" title="По центру">↔</button>
-            <button type="button" class="rt-btn" data-cmd="justifyRight" title="По правому краю">➡</button>
-            <button type="button" class="rt-btn" data-cmd="justifyFull" title="По ширине">☰</button>
+            <button type="button" class="rt-btn" data-cmd="justifyLeft" title="Выровнять по левому краю">
+                <svg viewBox="0 0 16 16"><line x1="2" y1="3" x2="14" y2="3"/><line x1="2" y1="7" x2="10" y2="7"/><line x1="2" y1="11" x2="13" y2="11"/><line x1="2" y1="15" x2="9" y2="15"/></svg>
+                <span>Слева</span>
+            </button>
+            <button type="button" class="rt-btn" data-cmd="justifyCenter" title="Выровнять по центру">
+                <svg viewBox="0 0 16 16"><line x1="2" y1="3" x2="14" y2="3"/><line x1="4" y1="7" x2="12" y2="7"/><line x1="3" y1="11" x2="13" y2="11"/><line x1="5" y1="15" x2="11" y2="15"/></svg>
+                <span>Центр</span>
+            </button>
+            <button type="button" class="rt-btn" data-cmd="justifyRight" title="Выровнять по правому краю">
+                <svg viewBox="0 0 16 16"><line x1="2" y1="3" x2="14" y2="3"/><line x1="6" y1="7" x2="14" y2="7"/><line x1="3" y1="11" x2="14" y2="11"/><line x1="7" y1="15" x2="14" y2="15"/></svg>
+                <span>Справа</span>
+            </button>
+            <button type="button" class="rt-btn" data-cmd="justifyFull" title="Выровнять по ширине">
+                <svg viewBox="0 0 16 16"><line x1="2" y1="3" x2="14" y2="3"/><line x1="2" y1="7" x2="14" y2="7"/><line x1="2" y1="11" x2="14" y2="11"/><line x1="2" y1="15" x2="14" y2="15"/></svg>
+                <span>По ширине</span>
+            </button>
             <span class="rich-sep"></span>
             <button type="button" class="rt-btn" data-cmd="insertUnorderedList" title="Маркированный список">• Список</button>
             <button type="button" class="rt-btn" data-cmd="insertOrderedList" title="Нумерованный список">1. Список</button>
-            <button type="button" class="rt-btn" data-act="indentPara" title="Красная строка (отступ)">⇥ Отступ</button>
+            <button type="button" class="rt-btn" data-act="indentPara" title="Красная строка (отступ абзаца)">⇥ Красная строка</button>
             <span class="rich-sep"></span>
-            <button type="button" class="rt-btn" data-cmd="removeFormat" title="Очистить оформление">✖ Сброс</button>
-            <button type="button" class="rt-btn" data-act="toggleSource" title="Показать/скрыть исходный код"></></button>
+            <button type="button" class="rt-btn" data-cmd="removeFormat" title="Очистить оформление">✕ Сброс</button>
+            <button type="button" class="rt-btn" data-act="toggleSource" title="Показать/скрыть HTML-код">Код </></button>
         `;
 
         const area = document.createElement('div');
@@ -235,7 +268,6 @@
         });
     };
 
-    // Автоматически подключаем визуальный редактор ко всем полям в Волшебной книге и админке
     document.addEventListener('DOMContentLoaded', () => {
         window.enhanceAllRichEditors(document);
         const obs = new MutationObserver((mutations) => {
