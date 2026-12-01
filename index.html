@@ -367,29 +367,23 @@
             showModal("Зеркало", "Медиаплеер временно недоступен. Обновите страницу и попробуйте снова.");
         }
 
-        // У Лешего — только окно Диагностики (20 монет за каждую диагностику)
-        function openLeshiyDiagnostics() {
-            sessionStorage.setItem('GORNITSA_LAST_LOC', 'ozero');
-            window.location.href = 'diagnostika.html';
-        }
+       // У Лешего — модуль Диагностики пар (цена настраивается в админке)
+function openLeshiyDiagnostics() {
+    if (typeof window.openDiagnostikaLesovichok === 'function') {
+        window.openDiagnostikaLesovichok();
+    } else {
+        showModal("Озеро", "Модуль диагностики ещё загружается, попробуйте через секунду.");
+    }
+}
 
-        // У Сундука — Архив диагностик (2 монеты за каждое открытие сундука)
-        function openSundukArchiveWithFee() {
-            if (window.GornitsaWallet && typeof GornitsaWallet.payCash === 'function') {
-                const res = GornitsaWallet.payCash(2, 'sunduk_archive', 'Открытие Сундука (Архив диагностик)');
-                if (!res.ok) {
-                    if (res.code === 'WALLET_FORGOTTEN') {
-                        showModal("modal.title.02", "modal.text.02");
-                    } else {
-                        showModal("Сундук заперт (нужно 2 монеты)", res.msg || "Для открытия Сундука с архивом диагностик требуется 2 наличные монеты.");
-                    }
-                    return;
-                }
-            }
-            sessionStorage.setItem('GORNITSA_LAST_LOC', 'ozero');
-            sessionStorage.setItem('GORNITSA_ARCHIVE_PAID_SESSION', '1');
-            window.location.href = 'arhiv.html';
-        }
+// У Сундука — постоянный Архив диагностик (цена настраивается в админке)
+function openSundukArchiveWithFee() {
+    if (typeof window.openDiagnostikaSunduk === 'function') {
+        window.openDiagnostikaSunduk();
+    } else {
+        showModal("Сундук", "Модуль архива ещё загружается, попробуйте через секунду.");
+    }
+}
 
         const defaultZoneCoords = {
             izba: [
