@@ -1,0 +1,170 @@
+/* === АВТОНОМНЫЕ СТИЛИ МОДУЛЯ ДИАГНОСТИКИ ПАР И АРХИВА НА ОЗЕРЕ === */
+.diag-modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.78);
+    z-index: 9500;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+.diag-modal-overlay.open {
+    display: flex;
+}
+.diag-modal-window {
+    background: #fdfbf7;
+    border: 2px solid #8b5a2b;
+    border-radius: 14px;
+    width: 100%;
+    max-width: 780px;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
+    font-family: Georgia, 'Times New Roman', serif;
+    color: #2b1d0e;
+    overflow: hidden;
+}
+.diag-header {
+    background: linear-gradient(135deg, #4a2e16, #6b4423);
+    color: #fff8eb;
+    padding: 14px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid #c59b6d;
+}
+.diag-header h3 {
+    margin: 0;
+    font-size: 20px;
+}
+.diag-close-btn {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid #e6c79c;
+    color: #fff;
+    border-radius: 8px;
+    padding: 4px 12px;
+    font-size: 16px;
+    cursor: pointer;
+}
+.diag-body {
+    padding: 20px;
+    overflow-y: auto;
+    line-height: 1.55;
+    font-size: 16px;
+}
+.diag-step-box {
+    background: #fff;
+    border: 1px solid #decbb3;
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 14px;
+}
+.diag-viewer-preview {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+}
+.diag-viewer-preview img {
+    width: 180px;
+    height: 135px;
+    object-fit: cover;
+    border-radius: 10px;
+    border: 2px solid #8b5a2b;
+}
+.diag-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+}
+.diag-row label {
+    min-width: 160px;
+    font-weight: bold;
+}
+.diag-select, .diag-btn {
+    padding: 8px 14px;
+    font-size: 15px;
+    border-radius: 8px;
+    border: 1px solid #8b5a2b;
+    font-family: inherit;
+}
+.diag-select {
+    background: #fffdf9;
+    min-width: 170px;
+}
+.diag-btn {
+    background: #6b4423;
+    color: #fff;
+    cursor: pointer;
+    font-weight: bold;
+    transition: background 0.2s;
+}
+.diag-btn:hover {
+    background: #4a2e16;
+}
+.diag-btn.secondary {
+    background: #f3e9dc;
+    color: #3d2612;
+}
+.diag-btn.confirm-big {
+    background: #2e7d32;
+    border-color: #1b5e20;
+    font-size: 17px;
+    padding: 10px 24px;
+    margin-top: 8px;
+}
+.diag-zodiac-badge {
+    display: inline-block;
+    background: #eef6ff;
+    border: 1px solid #90caf9;
+    color: #0d47a1;
+    padding: 5px 12px;
+    border-radius: 8px;
+    font-weight: bold;
+}
+.diag-kfm-card {
+    background: #f9f5ee;
+    border: 1px solid #cbb497;
+    border-radius: 10px;
+    padding: 14px;
+    margin-top: 10px;
+}
+.diag-blood-card {
+    background: #f4f8fb;
+    border: 1px solid #b6d4fe;
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 8px;
+}
+.diag-report-level {
+    border-left: 5px solid #8b5a2b;
+    background: #fff;
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 12px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+}
+.diag-report-level.green { border-left-color: #2e7d32; background: #f3fbf4; }
+.diag-report-level.red { border-left-color: #c62828; background: #fff5f5; }
+.diag-report-level.yellow { border-left-color: #ef6c00; background: #fffaf0; }
+.diag-report-level h4 {
+    margin: 0 0 6px 0;
+    font-size: 17px;
+}
+.diag-archive-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    background: #fff;
+    border: 1px solid #decbb3;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    gap: 10px;
+    flex-wrap: wrap;
+}
