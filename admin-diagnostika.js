@@ -275,7 +275,18 @@
         function renderSectionEditor() {
             const sec = secSelect.value;
             const T = cfg.texts;
-
+if (sec === 'ui') {
+                const uiObj = T.ui || {};
+                secEditor.innerHTML = Object.entries(uiObj).map(([k, val]) => `
+                    <div style="background:#fff; border:1px solid #d0d7de; padding:10px; border-radius:8px; margin-bottom:10px;">
+                        <div style="margin-bottom:6px;">
+                            <code style="background:#eaeef2; padding:4px 8px; border-radius:4px; font-weight:bold;">${escapeHtml(k)}</code>
+                        </div>
+                        <textarea data-ui-key="${escapeHtml(k)}" style="width:100%; padding:8px; min-height:54px;">${escapeHtml(val || '')}</textarea>
+                    </div>
+                `).join('');
+                return;
+            }
             if (sec === 'levels6to15') {
                 secEditor.innerHTML = `<textarea id="admLevels6to15Text" style="width:100%; padding:8px;">${escapeHtml(cfg.levels6to15 || '')}</textarea>`;
                 return;
@@ -327,6 +338,14 @@
 
         document.getElementById('saveAppTextsBtn').onclick = () => {
             const sec = secSelect.value;
+            if (sec === 'ui') {
+                cfg.texts.ui = cfg.texts.ui || {};
+                secEditor.querySelectorAll('[data-ui-key]').forEach(ta => {
+                    cfg.texts.ui[ta.dataset.uiKey] = ta.value;
+                });
+                saveAdminDiagData({ texts: cfg.texts });
+                return;
+            }
             if (sec === 'levels6to15') {
                 cfg.levels6to15 = document.getElementById('admLevels6to15Text').value;
                 saveAdminDiagData({ levels6to15: cfg.levels6to15 });
