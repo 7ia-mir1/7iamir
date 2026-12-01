@@ -5,9 +5,9 @@ window.DIAGNOSTIKA_DEFAULT_DATA = {
         archiv: 1
     },
     images: {
-        viewer_m: 'images/embedded-index-028.webp',
-        viewer_w: 'images/embedded-index-027.webp'
-    },
+    viewer_m: 'images/embedded-index-027.webp',
+    viewer_w: 'images/embedded-index-028.webp'
+},
     transitions: [
         { id: 'aries-taurus', pair: 'Овен-Телец', dates: '19.04-20.04', dec1: '20.03-31.03', dec2: '01.04-10.04', dec3: '11.04-20.04', sign1: 'Овен', sign2: 'Телец', type1: 'К', type2: 'Ф' },
         { id: 'taurus-gemini', pair: 'Телец-Близнецы', dates: '20.05-21.05', dec1: '19.04-30.04', dec2: '01.05-10.05', dec3: '11.05-21.05', sign1: 'Телец', sign2: 'Близнецы', type1: 'Ф', type2: 'М' },
