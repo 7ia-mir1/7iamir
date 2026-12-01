@@ -10,7 +10,17 @@
             const data = await res.json();
             if (data.ok && data.config) {
                 Object.assign(base, data.config);
-                if (data.config.texts) Object.assign(texts, data.config.texts);
+                if (data.config.texts) {
+                    Object.entries(data.config.texts).forEach(([sec, val]) => {
+                        if (sec === 'app5' && val && typeof val === 'object') {
+                            Object.entries(val).forEach(([k, item]) => {
+                                if (texts.app5[k]) texts.app5[k] = item;
+                            });
+                        } else {
+                            texts[sec] = val;
+                        }
+                    });
+                }
             }
         } catch (e) { /* работаем на базовых данных */ }
         currentCfg = { ...base, texts };
@@ -43,7 +53,7 @@
         const root = typeof containerEl === 'string' ? document.querySelector(containerEl) : containerEl;
         if (!root) return;
 
-        root.innerHTML = '<div style="padding:16px;">Загрузка настроек Диагностики пар...</div>';
+        root.innerHTML = '<div style="padding:16px; color:#000;">Загрузка настроек Диагностики пар...</div>';
         const cfg = await loadAdminDiagData();
 
         const kfmOptions = (selected) => ['К', 'Ф', 'М'].map(v =>
@@ -51,13 +61,54 @@
         ).join('');
 
         root.innerHTML = `
-        <style>
+            <style>
                 #adminDiagnostikaPanelWrap,
                 #adminDiagnostikaPanelWrap * {
                     color: #000000 !important;
                 }
                 #adminDiagnostikaPanelWrap button {
                     color: #ffffff !important;
+                }
+                #adminDiagnostikaPanelWrap details.diag-acc {
+                    background: #f6f8fa;
+                    border: 1.5px solid #b8c2cc;
+                    border-radius: 10px;
+                    margin-bottom: 12px;
+                    overflow: hidden;
+                }
+                #adminDiagnostikaPanelWrap details.diag-acc > summary {
+                    list-style: none;
+                    cursor: pointer;
+                    padding: 15px 18px;
+                    font-size: 18px;
+                    font-weight: bold;
+                    background: #eaeef2;
+                    user-select: none;
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                }
+                #adminDiagnostikaPanelWrap details.diag-acc > summary::-webkit-details-marker {
+                    display: none;
+                }
+                #adminDiagnostikaPanelWrap details.diag-acc > summary::after {
+                    content: '▼ Развернуть';
+                    font-size: 13px;
+                    font-weight: normal;
+                    padding: 4px 10px;
+                    background: #ffffff;
+                    border: 1px solid #8c959f;
+                    border-radius: 6px;
+                }
+                #adminDiagnostikaPanelWrap details.diag-acc[open] > summary {
+                    border-bottom: 1px solid #d0d7de;
+                    background: #dde4ec;
+                }
+                #adminDiagnostikaPanelWrap details.diag-acc[open] > summary::after {
+                    content: '▲ Свернуть';
+                }
+                #adminDiagnostikaPanelWrap .diag-acc-body {
+                    padding: 16px;
                 }
                 #adminDiagnostikaPanelWrap textarea {
                     min-height: 260px !important;
@@ -78,104 +129,109 @@
                     font-size: 15px !important;
                 }
             </style>
-            <div style="background:#fff; border:1px solid #d0d7de; border-radius:12px; padding:20px; font-family:Arial, sans-serif; color:#1f2328;">
-                <h2 style="margin-top:0;">Управление Диагностикой пар (Лесовичок и Сундук)</h2>
 
-                <!-- 1. ЦЕНЫ В МОНЕТАХ -->
-                <div style="background:#f6f8fa; padding:14px; border-radius:8px; margin-bottom:20px; border:1px solid #d0d7de;">
-                    <h3 style="margin-top:0;">1. Тарифы в монетах</h3>
-                    <div style="display:flex; gap:20px; flex-wrap:wrap; align-items:center;">
-                        <label>Цена диагностики у Лесовичка:
-                            <input type="number" id="admDiagPrice" value="${Number(cfg.prices?.diagnostika ?? 10)}" min="0" style="width:80px; padding:6px; margin-left:6px;">
-                        </label>
-                        <label>Цена входа в Архив (Сундук):
-                            <input type="number" id="admArchPrice" value="${Number(cfg.prices?.archiv ?? 1)}" min="0" style="width:80px; padding:6px; margin-left:6px;">
-                        </label>
-                        <button type="button" id="saveDiagPricesBtn" style="background:#1a73e8; color:#fff; border:none; padding:8px 16px; border-radius:6px; cursor:pointer; font-weight:bold;">Сохранить цены</button>
+            <div style="background:#fff; border:1px solid #d0d7de; border-radius:12px; padding:20px; font-family:Arial, sans-serif;">
+                <h2 style="margin-top:0; margin-bottom:16px;">Управление Диагностикой пар (Лесовичок и Сундук)</h2>
+
+                <details class="diag-acc">
+                    <summary>1. Тарифы в монетах</summary>
+                    <div class="diag-acc-body">
+                        <div style="display:flex; gap:20px; flex-wrap:wrap; align-items:center;">
+                            <label>Цена диагностики у Лесовичка:
+                                <input type="number" id="admDiagPrice" value="${Number(cfg.prices?.diagnostika ?? 10)}" min="0" style="width:80px; padding:6px; margin-left:6px;">
+                            </label>
+                            <label>Цена входа в Архив (Сундук):
+                                <input type="number" id="admArchPrice" value="${Number(cfg.prices?.archiv ?? 1)}" min="0" style="width:80px; padding:6px; margin-left:6px;">
+                            </label>
+                            <button type="button" id="saveDiagPricesBtn" style="background:#1a73e8; border:none; padding:10px 18px; border-radius:6px; cursor:pointer; font-weight:bold;">Сохранить цены</button>
+                        </div>
                     </div>
-                </div>
+                </details>
 
-                <!-- 2. ПЕРЕХОДНЫЕ ЗНАЧЕНИЯ ЗНАКОВ И ДЕКАДЫ -->
-                <div style="background:#f6f8fa; padding:14px; border-radius:8px; margin-bottom:20px; border:1px solid #d0d7de; overflow-x:auto;">
-                    <h3 style="margin-top:0;">2. Переходные значения знаков, границы декад и комбинации К–Ф–М</h3>
-                    <table style="width:100%; border-collapse:collapse; font-size:14px; background:#fff;">
-                        <thead>
-                            <tr style="background:#eaeef2;">
-                                <th style="padding:8px; border:1px solid #d0d7de;">Знаки</th>
-                                <th style="padding:8px; border:1px solid #d0d7de;">Переходная дата</th>
-                                <th style="padding:8px; border:1px solid #d0d7de;">1-я декада</th>
-                                <th style="padding:8px; border:1px solid #d0d7de;">2-я декада</th>
-                                <th style="padding:8px; border:1px solid #d0d7de;">3-я декада</th>
-                                <th style="padding:8px; border:1px solid #d0d7de;">Комбинация</th>
-                            </tr>
-                        </thead>
-                        <tbody id="admTransitionsBody">
-                            ${(cfg.transitions || []).map((tr, i) => `
-                                <tr data-tr-idx="${i}">
-                                    <td style="padding:6px; border:1px solid #d0d7de; font-weight:bold;">${escapeHtml(tr.pair)}</td>
-                                    <td style="padding:6px; border:1px solid #d0d7de;"><input type="text" data-k="dates" value="${escapeHtml(tr.dates)}" style="width:105px; padding:4px;"></td>
-                                    <td style="padding:6px; border:1px solid #d0d7de;"><small>${escapeHtml(tr.sign1)}</small><br><input type="text" data-k="dec1" value="${escapeHtml(tr.dec1)}" style="width:105px; padding:4px;"></td>
-                                    <td style="padding:6px; border:1px solid #d0d7de;"><small>${escapeHtml(tr.sign1)}</small><br><input type="text" data-k="dec2" value="${escapeHtml(tr.dec2)}" style="width:105px; padding:4px;"></td>
-                                    <td style="padding:6px; border:1px solid #d0d7de;"><small>${escapeHtml(tr.sign1)}</small><br><input type="text" data-k="dec3" value="${escapeHtml(tr.dec3)}" style="width:105px; padding:4px;"></td>
-                                    <td style="padding:6px; border:1px solid #d0d7de; white-space:nowrap;">
-                                        <select data-k="type1" style="padding:4px;">${kfmOptions(tr.type1)}</select> -
-                                        <select data-k="type2" style="padding:4px;">${kfmOptions(tr.type2)}</select>
-                                    </td>
+                <details class="diag-acc">
+                    <summary>2. Переходные значения знаков, границы декад и комбинации К–Ф–М</summary>
+                    <div class="diag-acc-body" style="overflow-x:auto;">
+                        <table style="width:100%; border-collapse:collapse; font-size:14px; background:#fff;">
+                            <thead>
+                                <tr style="background:#eaeef2;">
+                                    <th style="padding:8px; border:1px solid #d0d7de;">Знаки</th>
+                                    <th style="padding:8px; border:1px solid #d0d7de;">Переходная дата</th>
+                                    <th style="padding:8px; border:1px solid #d0d7de;">1-я декада</th>
+                                    <th style="padding:8px; border:1px solid #d0d7de;">2-я декада</th>
+                                    <th style="padding:8px; border:1px solid #d0d7de;">3-я декада</th>
+                                    <th style="padding:8px; border:1px solid #d0d7de;">Комбинация</th>
                                 </tr>
-                            `).join('')}
-                        </tbody>
-                    </table>
-                    <button type="button" id="saveTransitionsBtn" style="margin-top:10px; background:#1a73e8; color:#fff; border:none; padding:8px 16px; border-radius:6px; cursor:pointer; font-weight:bold;">Сохранить даты и декады</button>
-                </div>
-
-                <!-- 3. СВОЙСТВА ЗОДИАКА (К, Ф, М) -->
-                <div style="background:#f6f8fa; padding:14px; border-radius:8px; margin-bottom:20px; border:1px solid #d0d7de;">
-                    <h3 style="margin-top:0;">3. Свойства Зодиака при переходных датах (К, Ф, М)</h3>
-                    ${['К', 'Ф', 'М'].map(type => `
-                        <div style="margin-bottom:12px;">
-                            <b>Тип ${type}:</b><br>
-                            <textarea id="admKfm_${type}" rows="5" style="width:100\%; padding:8px; font-family:monospace; font-size:13px;">${escapeHtml(cfg.kfmTexts?.[type] || '')}</textarea>
-                        </div>
-                    `).join('')}
-                    <button type="button" id="saveKfmBtn" style="background:#1a73e8; color:#fff; border:none; padding:8px 16px; border-radius:6px; cursor:pointer; font-weight:bold;">Сохранить тексты К–Ф–М</button>
-                </div>
-
-                <!-- 4. ХАРАКТЕРИСТИКИ ГРУПП КРОВИ (КОРОТКИЕ И ПОДРОБНЫЕ) -->
-                <div style="background:#f6f8fa; padding:14px; border-radius:8px; margin-bottom:20px; border:1px solid #d0d7de;">
-                    <h3 style="margin-top:0;">4. Характеристики групп крови (1–4 группы)</h3>
-                    ${['1', '2', '3', '4'].map(g => `
-                        <div style="background:#fff; border:1px solid #d0d7de; border-radius:8px; padding:10px; margin-bottom:10px;">
-                            <b>Группа крови ${g} — короткая характеристика:</b>
-                            <textarea id="admBloodShort_${g}" rows="3" style="width:100\%; padding:6px; margin-top:4px; font-size:13px;">${escapeHtml(cfg.bloodShort?.[g] || '')}</textarea>
-                            <b>Группа крови ${g} — подробная характеристика:</b>
-                            <textarea id="admBloodFull_${g}" rows="5" style="width:100\%; padding:6px; margin-top:4px; font-size:13px;">${escapeHtml(cfg.bloodFull?.[g] || '')}</textarea>
-                        </div>
-                    `).join('')}
-                    <button type="button" id="saveBloodBtn" style="background:#1a73e8; color:#fff; border:none; padding:8px 16px; border-radius:6px; cursor:pointer; font-weight:bold;">Сохранить характеристики групп крови</button>
-                </div>
-
-                <!-- 5. ТЕКСТЫ ПРИЛОЖЕНИЙ № 5–10 И УРОВНИ 6–15 -->
-                <div style="background:#f6f8fa; padding:14px; border-radius:8px; margin-bottom:10px; border:1px solid #d0d7de;">
-                    <h3 style="margin-top:0;">5. Карточки отчёта (Приложения № 5, 6–7, 8, 9, 10 и Уровни 6–15)</h3>
-                    <div style="margin-bottom:10px;">
-                        <label>Выберите раздел для редактирования:
-                            <select id="admSectionSelect" style="padding:6px; margin-left:8px; font-size:14px;">
-                                <option value="app5">Приложение № 5 — Реакции знаков Зодиака</option>
-                                <option value="app5_overrides">Приложение № 5.2 — Поправки мягких годов мужчины</option>
-                                <option value="app6_7">Приложения № 6 и № 7 — Интересы в жизни</option>
-                                <option value="app8">Приложение № 8 — Сочетания групп крови (32 пары)</option>
-                                <option value="app9_10">Приложения № 9 и № 10 — Годы рождения и разница возраста</option>
-                                <option value="levels6to15">Уровни 6–15 — Памятка для самостоятельной проверки</option>
-                            </select>
-                        </label>
+                            </thead>
+                            <tbody id="admTransitionsBody">
+                                ${(cfg.transitions || []).map((tr, i) => `
+                                    <tr data-tr-idx="${i}">
+                                        <td style="padding:6px; border:1px solid #d0d7de; font-weight:bold;">${escapeHtml(tr.pair)}</td>
+                                        <td style="padding:6px; border:1px solid #d0d7de;"><input type="text" data-k="dates" value="${escapeHtml(tr.dates)}" style="width:110px; padding:4px;"></td>
+                                        <td style="padding:6px; border:1px solid #d0d7de;"><small>${escapeHtml(tr.sign1)}</small><br><input type="text" data-k="dec1" value="${escapeHtml(tr.dec1)}" style="width:110px; padding:4px;"></td>
+                                        <td style="padding:6px; border:1px solid #d0d7de;"><small>${escapeHtml(tr.sign1)}</small><br><input type="text" data-k="dec2" value="${escapeHtml(tr.dec2)}" style="width:110px; padding:4px;"></td>
+                                        <td style="padding:6px; border:1px solid #d0d7de;"><small>${escapeHtml(tr.sign1)}</small><br><input type="text" data-k="dec3" value="${escapeHtml(tr.dec3)}" style="width:110px; padding:4px;"></td>
+                                        <td style="padding:6px; border:1px solid #d0d7de; white-space:nowrap;">
+                                            <select data-k="type1" style="padding:4px;">${kfmOptions(tr.type1)}</select> -
+                                            <select data-k="type2" style="padding:4px;">${kfmOptions(tr.type2)}</select>
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                        <button type="button" id="saveTransitionsBtn" style="margin-top:12px; background:#1a73e8; border:none; padding:10px 18px; border-radius:6px; cursor:pointer; font-weight:bold;">Сохранить даты и декады</button>
                     </div>
-                    <div id="admSectionEditor"></div>
-                    <button type="button" id="saveAppTextsBtn" style="margin-top:12px; background:#2e7d32; color:#fff; border:none; padding:10px 20px; border-radius:6px; cursor:pointer; font-weight:bold;">Сохранить все тексты раздела</button>
-                </div>
+                </details>
+
+                <details class="diag-acc">
+                    <summary>3. Свойства Зодиака при переходных датах (К, Ф, М)</summary>
+                    <div class="diag-acc-body">
+                        ${['К', 'Ф', 'М'].map(type => `
+                            <div style="margin-bottom:14px;">
+                                <b>Тип ${type}:</b><br>
+                                <textarea id="admKfm_${type}" style="width:100%; padding:8px; margin-top:4px;">${escapeHtml(cfg.kfmTexts?.[type] || '')}</textarea>
+                            </div>
+                        `).join('')}
+                        <button type="button" id="saveKfmBtn" style="background:#1a73e8; border:none; padding:10px 18px; border-radius:6px; cursor:pointer; font-weight:bold;">Сохранить тексты К–Ф–М</button>
+                    </div>
+                </details>
+
+                <details class="diag-acc">
+                    <summary>4. Характеристики групп крови (1–4 группы)</summary>
+                    <div class="diag-acc-body">
+                        ${['1', '2', '3', '4'].map(g => `
+                            <div style="background:#fff; border:1px solid #d0d7de; border-radius:8px; padding:12px; margin-bottom:12px;">
+                                <b>Группа крови ${g} — короткая характеристика:</b>
+                                <textarea id="admBloodShort_${g}" style="width:100%; padding:8px; margin-top:4px; margin-bottom:10px;">${escapeHtml(cfg.bloodShort?.[g] || '')}</textarea>
+                                <b>Группа крови ${g} — подробная характеристика:</b>
+                                <textarea id="admBloodFull_${g}" style="width:100%; padding:8px; margin-top:4px;">${escapeHtml(cfg.bloodFull?.[g] || '')}</textarea>
+                            </div>
+                        `).join('')}
+                        <button type="button" id="saveBloodBtn" style="background:#1a73e8; border:none; padding:10px 18px; border-radius:6px; cursor:pointer; font-weight:bold;">Сохранить характеристики групп крови</button>
+                    </div>
+                </details>
+
+                <details class="diag-acc">
+                    <summary>5. Карточки отчёта (Приложения № 5, 6–7, 8, 9, 10 и Уровни 6–15)</summary>
+                    <div class="diag-acc-body">
+                        <div style="margin-bottom:12px;">
+                            <label><b>Выберите раздел для редактирования:</b>
+                                <select id="admSectionSelect" style="padding:8px; margin-left:8px; font-size:15px;">
+                                    <option value="app5">Приложение № 5 — Реакции знаков Зодиака (оси 1-1, 2-12, 3-11, 4-10, 5-9, 6-8, 7-7)</option>
+                                    <option value="app5_overrides">Приложение № 5.2 — Поправки мягких годов мужчины</option>
+                                    <option value="app6_7">Приложения № 6 и № 7 — Интересы в жизни</option>
+                                    <option value="app8">Приложение № 8 — Сочетания групп крови (32 пары)</option>
+                                    <option value="app9_10">Приложения № 9 и № 10 — Годы рождения и разница возраста</option>
+                                    <option value="levels6to15">Уровни 6–15 — Памятка для самостоятельной проверки</option>
+                                </select>
+                            </label>
+                        </div>
+                        <div id="admSectionEditor"></div>
+                        <button type="button" id="saveAppTextsBtn" style="margin-top:12px; background:#2e7d32; border:none; padding:12px 22px; border-radius:6px; cursor:pointer; font-weight:bold;">Сохранить все тексты раздела</button>
+                    </div>
+                </details>
             </div>
         `;
 
-        // Привязка кнопок сохранения 1–4
         document.getElementById('saveDiagPricesBtn').onclick = () => {
             cfg.prices = {
                 diagnostika: Number(document.getElementById('admDiagPrice').value || 0),
@@ -210,7 +266,6 @@
             saveAdminDiagData({ bloodShort: cfg.bloodShort, bloodFull: cfg.bloodFull });
         };
 
-        // Редактор секций 5
         const secSelect = document.getElementById('admSectionSelect');
         const secEditor = document.getElementById('admSectionEditor');
 
@@ -219,15 +274,15 @@
             const T = cfg.texts;
 
             if (sec === 'levels6to15') {
-                secEditor.innerHTML = `<textarea id="admLevels6to15Text" rows="12" style="width:100%; padding:8px; font-size:13px;">${escapeHtml(cfg.levels6to15 || '')}</textarea>`;
+                secEditor.innerHTML = `<textarea id="admLevels6to15Text" style="width:100%; padding:8px;">${escapeHtml(cfg.levels6to15 || '')}</textarea>`;
                 return;
             }
 
             if (sec === 'app5_overrides') {
                 secEditor.innerHTML = Object.entries(T.app5_overrides || {}).map(([sign, obj]) => `
-                    <div style="background:#fff; border:1px solid #d0d7de; padding:8px; border-radius:6px; margin-bottom:8px;">
+                    <div style="background:#fff; border:1px solid #d0d7de; padding:10px; border-radius:6px; margin-bottom:10px;">
                         <b>Мужчина ${escapeHtml(sign)} (конфликт с ${escapeHtml(obj.conflictWith)}, подходит ${escapeHtml(obj.matchWith)}):</b>
-                        <textarea data-ov-sign="${escapeHtml(sign)}" rows="2" style="width:100%; padding:6px; margin-top:4px;">${escapeHtml(obj.text)}</textarea>
+                        <textarea data-ov-sign="${escapeHtml(sign)}" style="width:100%; padding:8px; margin-top:6px;">${escapeHtml(obj.text)}</textarea>
                     </div>
                 `).join('');
                 return;
@@ -239,9 +294,9 @@
                     'app10_ideal', 'app10_woman_older', 'app10_over8', 'app10_other_diff'
                 ];
                 secEditor.innerHTML = keys.map(k => `
-                    <div style="background:#fff; border:1px solid #d0d7de; padding:8px; border-radius:6px; margin-bottom:8px;">
-                        <input type="text" data-card-title="${k}" value="${escapeHtml(T[k]?.title || '')}" style="width:100%; padding:5px; font-weight:bold; margin-bottom:4px;">
-                        <textarea data-card-text="${k}" rows="3" style="width:100%; padding:6px;">${escapeHtml(T[k]?.text || '')}</textarea>
+                    <div style="background:#fff; border:1px solid #d0d7de; padding:10px; border-radius:6px; margin-bottom:10px;">
+                        <input type="text" data-card-title="${k}" value="${escapeHtml(T[k]?.title || '')}" style="width:100%; padding:6px; font-weight:bold; margin-bottom:6px;">
+                        <textarea data-card-text="${k}" style="width:100%; padding:8px;">${escapeHtml(T[k]?.text || '')}</textarea>
                     </div>
                 `).join('');
                 return;
@@ -249,17 +304,17 @@
 
             const dict = T[sec] || {};
             secEditor.innerHTML = Object.entries(dict).map(([k, item]) => `
-                <div style="background:#fff; border:1px solid #d0d7de; padding:8px; border-radius:6px; margin-bottom:8px;">
-                    <div style="display:flex; gap:8px; margin-bottom:4px; align-items:center;">
-                        <code style="background:#eaeef2; padding:2px 6px; border-radius:4px;">${escapeHtml(k)}</code>
-                        <select data-dict-color="${escapeHtml(k)}" style="padding:3px;">
+                <div style="background:#fff; border:1px solid #d0d7de; padding:10px; border-radius:6px; margin-bottom:10px;">
+                    <div style="display:flex; gap:8px; margin-bottom:6px; align-items:center; flex-wrap:wrap;">
+                        <code style="background:#eaeef2; padding:4px 8px; border-radius:4px; font-weight:bold;">${escapeHtml(k)}</code>
+                        <select data-dict-color="${escapeHtml(k)}" style="padding:4px;">
                             <option value="green" ${item.color === 'green' ? 'selected' : ''}>Зелёный (гармония)</option>
                             <option value="yellow" ${item.color === 'yellow' ? 'selected' : ''}>Жёлтый (оговорки)</option>
                             <option value="red" ${item.color === 'red' ? 'selected' : ''}>Красный (конфликт)</option>
                         </select>
-                        ${item.title !== undefined ? `<input type="text" data-dict-title="${escapeHtml(k)}" value="${escapeHtml(item.title)}" style="flex:1; padding:4px; font-weight:bold;">` : ''}
+                        ${item.title !== undefined ? `<input type="text" data-dict-title="${escapeHtml(k)}" value="${escapeHtml(item.title)}" style="flex:1; min-width:240px; padding:6px; font-weight:bold;">` : ''}
                     </div>
-                    <textarea data-dict-text="${escapeHtml(k)}" rows="4" style="width:100%; padding:6px; font-size:13px;">${escapeHtml(item.text || '')}</textarea>
+                    <textarea data-dict-text="${escapeHtml(k)}" style="width:100%; padding:8px;">${escapeHtml(item.text || '')}</textarea>
                 </div>
             `).join('');
         }
@@ -300,6 +355,7 @@
             saveAdminDiagData({ texts: cfg.texts });
         };
     };
+
     // Встраивание коричневой плашки-кнопки в едином стиле admin.html
     document.addEventListener('DOMContentLoaded', () => {
         const allButtons = Array.from(document.querySelectorAll('button'));
