@@ -2713,6 +2713,8 @@ async function handleLibrary(request, env, session, isAdminRoute) {
 }
 export default {
   async fetch(request, env) {
+    const diagRes = await handleDiagnostikaRequest(request, env);
+    if (diagRes) return withSecurityHeaders(diagRes);
     return withSecurityHeaders(await handleWorkerRequest(request, env));
   },
 };
