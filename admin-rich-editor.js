@@ -142,7 +142,7 @@
 
         const toolbar = document.createElement('div');
         toolbar.className = 'rich-toolbar';
-        toolbar.innerHTML = `
+      toolbar.innerHTML = `
             <button type="button" class="rt-btn" data-cmd="bold" title="Жирный"><b>Ж</b></button>
             <button type="button" class="rt-btn" data-cmd="italic" title="Курсив"><i>К</i></button>
             <button type="button" class="rt-btn" data-cmd="underline" title="Подчёркнутый"><u>Ч</u></button>
@@ -155,8 +155,8 @@
                 <option value="5">Заголовок</option>
                 <option value="6">Большой</option>
             </select>
-            <label class="rt-color" title="Цвет текста">Цвет текста <input type="color" data-act="foreColor" value="#000000"></label>
-            <label class="rt-color" title="Цвет маркера">Маркер <input type="color" data-act="hiliteColor" value="#fff59d"></label>
+            <label class="rt-color" title="Цвет текста"><span>Цвет текста</span> <input type="color" data-act="foreColor" value="#000000"></label>
+            <label class="rt-color" title="Цвет маркера"><span>Маркер</span> <input type="color" data-act="hiliteColor" value="#fff59d"></label>
             <span class="rich-sep"></span>
             <button type="button" class="rt-btn" data-cmd="justifyLeft" title="Выровнять по левому краю">
                 <svg viewBox="0 0 16 16"><line x1="2" y1="3" x2="14" y2="3"/><line x1="2" y1="7" x2="10" y2="7"/><line x1="2" y1="11" x2="13" y2="11"/><line x1="2" y1="15" x2="9" y2="15"/></svg>
@@ -175,12 +175,26 @@
                 <span>По ширине</span>
             </button>
             <span class="rich-sep"></span>
-            <button type="button" class="rt-btn" data-cmd="insertUnorderedList" title="Маркированный список">• Список</button>
-            <button type="button" class="rt-btn" data-cmd="insertOrderedList" title="Нумерованный список">1. Список</button>
-            <button type="button" class="rt-btn" data-act="indentPara" title="Красная строка (отступ абзаца)">⇥ Красная строка</button>
+            <button type="button" class="rt-btn" data-cmd="insertUnorderedList" title="Маркированный список">
+                <svg viewBox="0 0 16 16"><circle cx="2.5" cy="4" r="1.3" fill="#000"/><line x1="6" y1="4" x2="14" y2="4"/><circle cx="2.5" cy="8" r="1.3" fill="#000"/><line x1="6" y1="8" x2="14" y2="8"/><circle cx="2.5" cy="12" r="1.3" fill="#000"/><line x1="6" y1="12" x2="14" y2="12"/></svg>
+                <span>Список</span>
+            </button>
+            <button type="button" class="rt-btn" data-cmd="insertOrderedList" title="Нумерованный список">
+                <svg viewBox="0 0 16 16"><line x1="6" y1="4" x2="14" y2="4"/><line x1="6" y1="8" x2="14" y2="8"/><line x1="6" y1="12" x2="14" y2="12"/><line x1="2" y1="3" x2="2" y2="5"/><line x1="1.5" y1="8" x2="3.5" y2="8"/><line x1="1.5" y1="12" x2="3.5" y2="12"/></svg>
+                <span>1. Список</span>
+            </button>
+            <button type="button" class="rt-btn" data-act="indentPara" title="Красная строка (отступ абзаца)">
+                <svg viewBox="0 0 16 16"><polyline points="2,5 5,8 2,11"/><line x1="7" y1="4" x2="14" y2="4"/><line x1="7" y1="8" x2="14" y2="8"/><line x1="2" y1="12" x2="14" y2="12"/></svg>
+                <span>Красная строка</span>
+            </button>
             <span class="rich-sep"></span>
-            <button type="button" class="rt-btn" data-cmd="removeFormat" title="Очистить оформление">✕ Сброс</button>
-            <button type="button" class="rt-btn" data-act="toggleSource" title="Показать/скрыть HTML-код">Код </></button>
+            <button type="button" class="rt-btn" data-cmd="removeFormat" title="Очистить оформление">
+                <svg viewBox="0 0 16 16"><line x1="3" y1="3" x2="13" y2="13"/><line x1="13" y1="3" x2="3" y2="13"/></svg>
+                <span>Сброс</span>
+            </button>
+            <button type="button" class="rt-btn" data-act="toggleSource" title="Показать/скрыть HTML-код">
+                <span>Код </></span>
+            </button>
         `;
 
         const area = document.createElement('div');
