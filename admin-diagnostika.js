@@ -274,16 +274,50 @@
         };
     };
     // Автоматическое встраивание в admin.html без правки разметки
+    // Встраивание стандартной кнопки вкладки в панель навигации admin.html
     document.addEventListener('DOMContentLoaded', () => {
-        if (!document.getElementById('adminDiagnostikaAutoRoot')) {
-            const host = document.querySelector('.admin-container, main, .container, body');
-            if (host) {
-                const wrap = document.createElement('div');
-                wrap.id = 'adminDiagnostikaAutoRoot';
-                wrap.style.cssText = 'max-width: 1200px; margin: 24px auto; padding: 0 16px;';
-                host.appendChild(wrap);
-                window.renderAdminDiagnostikaPanel(wrap);
+        const scrollMain = document.querySelector('main.admin-scroll') || document.body;
+        const navContainer = document.querySelector('.tabs, .tab-bar, .admin-tabs, .sub-nav, .nav-tabs')
+            || document.querySelector('main.admin-scroll > div:nth-child(3)');
+
+        let panelWrap = document.getElementById('adminDiagnostikaPanelWrap');
+        if (!panelWrap) {
+            panelWrap = document.createElement('div');
+            panelWrap.id = 'adminDiagnostikaPanelWrap';
+            panelWrap.style.cssText = 'display:none; margin-top:16px;';
+            scrollMain.appendChild(panelWrap);
+        }
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tab-btn action-btn';
+        btn.style.cssText = 'cursor:pointer; margin:4px;';
+        btn.innerHTML = '🔮 Диагностика пар';
+
+        let isLoaded = false;
+        btn.onclick = async () => {
+            const isOpen = panelWrap.style.display === 'block';
+            if (isOpen) {
+                panelWrap.style.display = 'none';
+                return;
             }
+            // Скрываем другие открытые секции вкладок, если они есть
+            document.querySelectorAll('.tab-content, .admin-section-panel').forEach(el => {
+                if (el !== panelWrap) el.style.display = 'none';
+            });
+            panelWrap.style.display = 'block';
+            if (!isLoaded) {
+                await window.renderAdminDiagnostikaPanel(panelWrap);
+                isLoaded = true;
+            }
+            panelWrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        };
+
+        if (navContainer) {
+            navContainer.appendChild(btn);
+        } else {
+            const topRow = document.querySelector('.top-row');
+            if (topRow) topRow.after(btn);
         }
     });
 })();
