@@ -481,11 +481,21 @@
         const p1Animal = getAnimalByYear(Number(p1.year));
         const p2Animal = getAnimalByYear(Number(p2.year));
 
-        // УРОВЕНЬ 1: ЗОДИАК (Приложение № 5 + поправки 5.2)
+// УРОВЕНЬ 1: ЗОДИАК (Приложение № 5 + поправки 5.2 — оси 1-1, 2-12/12-2, 3-11/11-3, 4-10/10-4, 5-9/9-5, 6-8/8-6, 7-7)
         const idx1 = ZODIAC_ORDER.indexOf(p1.zodiac);
         const idx2 = ZODIAC_ORDER.indexOf(p2.zodiac);
         const step = ((idx2 - idx1 + 12) % 12) + 1;
-        let lvl1Card = { color: 'red', title: `Уровень 1. Взаимоотношения характеров (${vec}, шаг 1–${step})`, text: '' };
+        const axisMap = {
+            1: '1-1',
+            2: '2-12', 12: '12-2',
+            3: '3-11', 11: '11-3',
+            4: '4-10', 10: '10-4',
+            5: '5-9', 9: '9-5',
+            6: '6-8', 8: '8-6',
+            7: '7-7'
+        };
+        const axisLabel = axisMap[step] || '1-1';
+        let lvl1Card = { color: 'red', title: `Уровень 1. Взаимоотношения характеров (${vec}, ось ${axisLabel})`, text: '' };
 
         const isManSoftYear = SOFT_ANIMALS.includes(manAnimal.name);
         const overrideRule = isManSoftYear ? T.app5_overrides?.[man.zodiac] : null;
@@ -493,39 +503,38 @@
         if (overrideRule && woman.zodiac === overrideRule.conflictWith) {
             lvl1Card = {
                 color: 'red',
-                title: `Уровень 1. Взаимоотношения характеров (${p1.zodiac} — ${p2.zodiac})`,
+                title: `Уровень 1. Взаимоотношения характеров (${p1.zodiac} — ${p2.zodiac}, ось 1–1)`,
                 text: overrideRule.text
             };
         } else if (overrideRule && woman.zodiac === overrideRule.matchWith) {
-            const base7 = T.app5[`${vec}_step7_ok`];
+            const base7 = T.app5[`${vec}_7-7_гармония`];
             lvl1Card = {
                 color: 'green',
-                title: `Уровень 1. Взаимоотношения характеров (${p1.zodiac} — ${p2.zodiac})`,
+                title: `Уровень 1. Взаимоотношения характеров (${p1.zodiac} — ${p2.zodiac}, ось 7–7)`,
                 text: `${overrideRule.text}<br><br>${base7 ? base7.text : ''}`
             };
         } else if (step === 1) {
             const sameDec = Number(p1.decade) === Number(p2.decade);
             if (vec === 'М-Ж') {
-                const key = sameDec ? 'М-Ж_1-1_same' : (SOFT_ZODIACS.includes(p1.zodiac) ? 'М-Ж_1-1_soft_diff' : 'М-Ж_1-1_diff');
+                const key = sameDec ? 'М-Ж_1-1_одинаковые_декады' : (SOFT_ZODIACS.includes(p1.zodiac) ? 'М-Ж_1-1_мягкий_разные_декады' : 'М-Ж_1-1_разные_декады');
                 lvl1Card = T.app5[key];
             } else {
-                const key = sameDec ? 'Ж-М_1-1_same' : 'Ж-М_1-1_diff';
+                const key = sameDec ? 'Ж-М_1-1_одинаковые_декады' : 'Ж-М_1-1_разные_декады';
                 lvl1Card = T.app5[key];
             }
         } else if (step === 7) {
             const manSoft = SOFT_ZODIACS.includes(man.zodiac);
             const womanSoft = SOFT_ZODIACS.includes(woman.zodiac);
             if (vec === 'М-Ж') {
-                const key = (manSoft && !womanSoft) ? 'М-Ж_step7_strong_w' : 'М-Ж_step7_ok';
+                const key = (manSoft && !womanSoft) ? 'М-Ж_7-7_сильная_ж' : 'М-Ж_7-7_гармония';
                 lvl1Card = T.app5[key];
             } else {
-                const key = (!womanSoft && manSoft) ? 'Ж-М_step7_weak_m' : 'Ж-М_step7_ok';
+                const key = (!womanSoft && manSoft) ? 'Ж-М_7-7_мягкий_м' : 'Ж-М_7-7_гармония';
                 lvl1Card = T.app5[key];
             }
         } else {
-            lvl1Card = T.app5[`${vec}_step${step}`] || lvl1Card;
+            lvl1Card = T.app5[`${vec}_${axisLabel}`] || lvl1Card;
         }
-
         // УРОВЕНЬ 2: ИНТЕРЕСЫ В ЖИЗНИ (Приложения № 6 и № 7)
         const n1 = reduceNumber(p1.day);
         const n2 = reduceNumber(p2.day);
