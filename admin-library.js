@@ -72,10 +72,13 @@
 
             <!-- Встроенный редактор выбранной книги -->
             <div id="al_editorBox" style="display:none; margin-top:16px; padding-top:16px; border-top:2px dashed #8b5a2b;">
-                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
-                    <h3 id="al_editorHeader" style="margin:0; color:#5a1807;">✏ Редактирование книги</h3>
-                    <button type="button" id="al_closeEditorBtn" class="action-btn danger">✖ Закрыть редактор</button>
-                </div>
+                <div style="position:sticky; top:0; z-index:20; background:#fffdf5; padding:10px 0; border-bottom:1px solid #d9c3a3; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+                 <h3 id="al_editorHeader" style="margin:0; color:#5a1807;">✏ Редактирование книги</h3>
+                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                     <button type="button" id="al_saveBookTopBtn" class="action-btn" style="background:#2e7d32; color:#fff;">💾 Сохранить изменения книги</button>
+                     <button type="button" id="al_closeEditorBtn" class="action-btn danger">✖ Закрыть редактор</button>
+                 </div>
+             </div>
                 <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:8px; margin-bottom:10px;">
                     <input type="text" id="al_editTitle" placeholder="Название книги" style="padding:7px; border:1.5px solid #8b5a2b; border-radius:6px;">
                     <input type="text" id="al_editAuthor" placeholder="Автор" style="padding:7px; border:1.5px solid #8b5a2b; border-radius:6px;">
