@@ -233,7 +233,7 @@
                     <select class="diag-select" data-field="${personKey}.day">
                         ${daysOptions}
                     </select>
-                    ${(p.day && p.zodiac && (!tr || p.kfmConfirmed)) ? `<span class="diag-zodiac-badge">Знак Зодиака: ${p.zodiac}</span>` : ''}
+                    ${(p.day && p.zodiac && (!tr || p.kfmConfirmed)) ? `<span class="diag-zodiac-badge"> ${p.zodiac}</span>` : ''}
                 </div>` : ''}
 
                 ${kfmHtml}
