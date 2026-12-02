@@ -602,8 +602,9 @@ renderBloodHelper('p1');
             lvl5Card = T.app10_ideal;
         }
 
-        const p1Blood = (!p1.bloodSkipped && ['1', '2', '3', '4'].includes(p1.blood)) ? ` (${p1.blood}-я группа крови)` : '';
-        const p2Blood = (!p2.bloodSkipped && ['1', '2', '3', '4'].includes(p2.blood)) ? ` (${p2.blood}-я группа крови)` : '';
+        const useBlood = !p1.bloodSkipped && !p2.bloodSkipped && ['1', '2', '3', '4'].includes(p1.blood) && ['1', '2', '3', '4'].includes(p2.blood);
+        const p1Blood = useBlood ? ` (${p1.blood}-я группа крови)` : '';
+        const p2Blood = useBlood ? ` (${p2.blood}-я группа крови)` : '';
         const p1Label = `${p1.gender === 'M' ? 'Мужчина' : 'Женщина'}: ${p1.day}.${String(p1.month).padStart(2, '0')}.${p1.year}${p1Blood}`;
         const p2Label = `${p2.gender === 'M' ? 'Мужчина' : 'Женщина'}: ${p2.day}.${String(p2.month).padStart(2, '0')}.${p2.year}${p2Blood}`;
 
