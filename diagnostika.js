@@ -272,7 +272,7 @@
         const box = document.getElementById(`bloodHelper_${personKey}`);
         if (!box) return;
         const p = state[personKey];
-        if (p.blood !== 'unknown') {
+      if (p.blood !== 'unknown' || p.bloodSkipped) {
             box.innerHTML = '';
             return;
         }
