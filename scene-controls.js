@@ -200,7 +200,6 @@
         document.getElementById('gscZoomInBtn').onclick = () => {
             currentZoom = Math.min(MAX_ZOOM, +(currentZoom + STEP_ZOOM).toFixed(2));
             applyZoom();
-        initUniversalWindowDragging();
         };
         document.getElementById('gscZoomOutBtn').onclick = () => {
             currentZoom = Math.max(MIN_ZOOM, +(currentZoom - STEP_ZOOM).toFixed(2));
@@ -356,6 +355,7 @@
         injectStyles();
         buildRightStrip();
         applyZoom();
+        initUniversalWindowDragging();
 
         if (window.GornitsaAuth && window.GornitsaAuth.ready) {
             try {
