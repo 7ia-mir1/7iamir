@@ -577,29 +577,22 @@ renderBloodHelper('p1');
             `;
        }
 
-        // УРОВЕНЬ 4: СОЦИАЛЬНЫЕ ХАРАКТЕРЫ ПО ГОДАМ (Приложение № 9)
-        const triad1 = TRIADS.findIndex(tr => tr.includes(p1Animal.name));
-        const triad2 = TRIADS.findIndex(tr => tr.includes(p2Animal.name));
-        let lvl4Card = T.app9_different_triad;
-        if (triad1 === triad2) {
-            if (Number(man.year) === Number(woman.year)) {
-                lvl4Card = womanAnimal.name === 'Бык' ? T.app9_same_triad_harmony : T.app9_same_triad_same_year;
-            } else if (ANIMAL_POWER[womanAnimal.name] > ANIMAL_POWER[manAnimal.name]) {
-                lvl4Card = T.app9_same_triad_woman_stronger;
-            } else {
-                lvl4Card = T.app9_same_triad_harmony;
-            }
-        }
+        // УРОВЕНЬ 4: СОЦИАЛЬНЫЕ ХАРАКТЕРЫ ПО ГОДАМ (по таблице номеров 1–12 из книги)
+        const pairKey = `(${vec}) ${p1Animal.index}_${p2Animal.index}`;
+        const lvl4Card = (T.app9_pairs && T.app9_pairs[pairKey])
+            ? T.app9_pairs[pairKey]
+            : T.app9_different_triad;
 
-        // УРОВЕНЬ 5: РАЗНИЦА В ВОЗРАСТЕ (Приложение № 10)
-        const ageDiff = Number(woman.year) - Number(man.year);
-        let lvl5Card = T.app10_other_diff;
-        if (ageDiff < 0) {
-            lvl5Card = T.app10_woman_older;
-        } else if (ageDiff > 8) {
-            lvl5Card = T.app10_over8;
-        } else if (ageDiff === 4 || ageDiff === 8 || (ageDiff === 0 && womanAnimal.name === 'Бык')) {
-            lvl5Card = T.app10_ideal;
+        // УРОВЕНЬ 5: РАЗНИЦА В ВОЗРАСТЕ (8 лет, с учётом кто смотрит)
+        const p1OlderBy = Number(p2.year) - Number(p1.year); // > 0, если 1-й партнёр старше 2-го
+        const ageTexts = T.app10_age || {};
+        let lvl5Card = ageTexts.diff_le_8 || { color: 'green', title: '', text: '' };
+        if (state.viewer === 'M') {
+            if (p1OlderBy > 8) lvl5Card = ageTexts.man_older_8 || lvl5Card;
+            else if (p1OlderBy < -8) lvl5Card = ageTexts.man_younger_8 || lvl5Card;
+        } else {
+            if (p1OlderBy > 8) lvl5Card = ageTexts.woman_older_8 || lvl5Card;
+            else if (p1OlderBy < -8) lvl5Card = ageTexts.woman_younger_8 || lvl5Card;
         }
 
         const useBlood = !p1.bloodSkipped && !p2.bloodSkipped && ['1', '2', '3', '4'].includes(p1.blood) && ['1', '2', '3', '4'].includes(p2.blood);
