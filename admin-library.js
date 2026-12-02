@@ -96,10 +96,16 @@
                         <input type="text" id="al_editPageTitle" placeholder="Название главы (идёт в Содержание)" style="width:100%; box-sizing:border-box; padding:7px; border:1.5px solid #8b5a2b; border-radius:6px; margin-bottom:6px;">
                         <div id="al_visualEditor" contenteditable="true" style="min-height:240px; max-height:380px; overflow-y:auto; padding:12px; background:#fbf2de; border:1.5px solid #8b5a2b; border-radius:7px; line-height:1.55;"></div>
                         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:8px;">
-                            <input type="file" id="al_imgInput" accept="image/*" style="font-size:12.5px;">
-                            <button type="button" id="al_insertImgBtn" class="action-btn gold">📷 Вставить картинку</button>
-                            <button type="button" id="al_saveBookBtn" class="action-btn">💾 Сохранить изменения книги</button>
-                        </div>
+                         <input type="file" id="al_imgInput" accept="image/*" style="font-size:12.5px;">
+                         <select id="al_imgAlign" style="padding:6px; border:1.5px solid #8b5a2b; border-radius:6px; font-family:Georgia,serif;">
+                             <option value="left">Обтекание: слева</option>
+                             <option value="right">Обтекание: справа</option>
+                             <option value="center">По центру</option>
+                         </select>
+                         <button type="button" id="al_insertImgBtn" class="action-btn gold">📷 Вставить картинку</button>
+                         <span style="font-size:12px; color:#5a3818;">(до 5 МБ, сжимается само)</span>
+                         <button type="button" id="al_saveBookBtn" class="action-btn">💾 Сохранить изменения книги</button>
+                     </div>
                         <div id="al_editStatus" style="margin-top:6px; font-size:13.5px; font-weight:bold;"></div>
                     </div>
                 </div>
@@ -129,6 +135,7 @@
         document.getElementById('al_delPageBtn').onclick = delEditPage;
         document.getElementById('al_insertImgBtn').onclick = insertImageIntoBookPage;
         document.getElementById('al_saveBookBtn').onclick = saveEditedBook;
+        document.getElementById('al_saveBookTopBtn').onclick = saveEditedBook;
     }
 
     async function loadBooksList() {
@@ -443,20 +450,55 @@
         selectEditPage(selectedPageIdx);
     }
 
-    async function insertImageIntoBookPage() {
+async function insertImageIntoBookPage() {
         const inp = document.getElementById('al_imgInput');
+        const alignSel = document.getElementById('al_imgAlign');
         const file = inp.files && inp.files[0];
         if (!file) { alert('Выберите картинку!'); return; }
+        if (file.size > 5 * 1024 * 1024) {
+            alert('Файл слишком большой! Максимум — 5 МБ.');
+            return;
+        }
 
+        const align = alignSel ? alignSel.value : 'left';
         const reader = new FileReader();
-        reader.onload = async (e) => {
-            const name = `lib-img-${Date.now()}.jpg`;
-            const res = await window.GornitsaContent.saveImage(name, e.target.result, file.type || 'image/jpeg', file.size);
-            const vis = document.getElementById('al_visualEditor');
-            vis.innerHTML = `<div class="book-img-row"><img src="images/${name}" class="book-illust" alt="Иллюстрация"></div>\n` + vis.innerHTML;
-            if (window.GornitsaContent) window.GornitsaContent.applyImages(vis);
-            inp.value = '';
-            document.getElementById('al_editStatus').textContent = 'Картинка вставлена. Нажмите «Сохранить изменения книги».';
+        reader.onload = (e) => {
+            const img = new Image();
+            img.onload = async () => {
+                const maxW = align === 'center' ? 720 : 380;
+                let w = img.width;
+                let h = img.height;
+                if (w > maxW) {
+                    h = Math.round(h * (maxW / w));
+                    w = maxW;
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = w;
+                canvas.height = h;
+                canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+
+                let style = 'display:block; margin:10px auto; max-width:100%; height:auto; border-radius:6px;';
+                if (align === 'left') {
+                    style = 'float:left; margin:4px 14px 10px 0; max-width:45%; height:auto; border-radius:6px;';
+                } else if (align === 'right') {
+                    style = 'float:right; margin:4px 0 10px 14px; max-width:45%; height:auto; border-radius:6px;';
+                }
+
+                const name = `lib-img-${Date.now()}.jpg`;
+                let imgSrc = dataUrl;
+                if (window.GornitsaContent && typeof window.GornitsaContent.saveImage === 'function') {
+                    await window.GornitsaContent.saveImage(name, dataUrl, 'image/jpeg', dataUrl.length);
+                    imgSrc = `images/${name}`;
+                }
+
+                const vis = document.getElementById('al_visualEditor');
+                vis.innerHTML = `<img src="${imgSrc}" style="${style}" alt="Иллюстрация">\n` + vis.innerHTML;
+                if (window.GornitsaContent) window.GornitsaContent.applyImages(vis);
+                inp.value = '';
+                document.getElementById('al_editStatus').textContent = 'Картинка сжата и вставлена. Нажмите «Сохранить изменения книги».';
+            };
+            img.src = e.target.result;
         };
         reader.readAsDataURL(file);
     }
