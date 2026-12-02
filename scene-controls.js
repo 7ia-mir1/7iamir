@@ -539,3 +539,4 @@
     });
 })();
 ```[cite: 48]
+console.log('[GSC] scene-controls loaded');
