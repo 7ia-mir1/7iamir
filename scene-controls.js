@@ -115,6 +115,45 @@
             .gsc-dragging-win {
                 user-select: none !important;
             }
+            /* Плавающая мини-панель + / - в углу любой картинки при наведении */
+            #gscImgZoomBar {
+                position: fixed;
+                z-index: 10099;
+                display: none;
+                align-items: center;
+                gap: 4px;
+                padding: 4px 6px;
+                background: rgba(43, 23, 8, 0.92);
+                border: 1.5px solid #d4af37;
+                border-radius: 8px;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+                pointer-events: auto;
+            }
+            #gscImgZoomBar button {
+                width: 26px;
+                height: 26px;
+                border-radius: 6px;
+                border: 1px solid #d4af37;
+                background: #fffdf7;
+                color: #000000;
+                font-size: 16px;
+                font-weight: bold;
+                line-height: 1;
+                cursor: pointer;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                padding: 0;
+            }
+            #gscImgZoomBar button:hover {
+                background: #ffe599;
+            }
+            #gscImgZoomBar .gsc-img-zoom-reset {
+                width: auto;
+                padding: 0 6px;
+                font-family: Arial, sans-serif;
+                font-size: 11px;
+            }
         `;
         document.head.appendChild(style);
     }
@@ -351,11 +390,135 @@
         window.addEventListener('blur', endDrag);
     }
 
+
+    // === УВЕЛИЧЕНИЕ / УМЕНЬШЕНИЕ ЛЮБОЙ КАРТИНКИ НА САЙТЕ ПРЯМО НА МЕСТЕ (ВАРИАНТ 2) ===
+    function initInlineImageZoom() {
+        let bar = document.getElementById('gscImgZoomBar');
+        if (!bar) {
+            bar = document.createElement('div');
+            bar.id = 'gscImgZoomBar';
+            bar.innerHTML = `
+                <button type="button" id="gscImgPlusBtn" title="Увеличить картинку">+</button>
+                <button type="button" id="gscImgResetBtn" class="gsc-img-zoom-reset" title="Вернуть исходный размер">100%</button>
+                <button type="button" id="gscImgMinusBtn" title="Уменьшить картинку">−</button>
+            `;
+            document.body.appendChild(bar);
+        }
+
+        let activeImg = null;
+        let hideTimer = null;
+
+        function positionBar(img) {
+            if (!img || !document.body.contains(img)) {
+                bar.style.display = 'none';
+                return;
+            }
+            const rect = img.getBoundingClientRect();
+            if (rect.width < 40 || rect.height < 40) {
+                bar.style.display = 'none';
+                return;
+            }
+            const scale = parseFloat(img.dataset.gscScale || '1');
+            const resetBtn = document.getElementById('gscImgResetBtn');
+            if (resetBtn) resetBtn.textContent = `${Math.round(scale * 100)}%`;
+
+            bar.style.display = 'flex';
+            const bw = bar.offsetWidth || 105;
+            const left = Math.min(window.innerWidth - bw - 6, Math.max(6, rect.right - bw - 6));
+            const top = Math.min(window.innerHeight - 40, Math.max(6, rect.top + 6));
+            bar.style.left = left + 'px';
+            bar.style.top = top + 'px';
+        }
+
+        function applyImgScale(img, newScale) {
+            if (!img) return;
+            const clamped = Math.min(2.5, Math.max(0.3, +newScale.toFixed(2)));
+            if (!img.dataset.gscBaseWidth) {
+                const rect = img.getBoundingClientRect();
+                const baseW = rect.width || img.naturalWidth || 200;
+                img.dataset.gscBaseWidth = String(baseW);
+                img.dataset.gscOrigMaxWidth = img.style.maxWidth || '';
+                img.dataset.gscOrigWidth = img.style.width || '';
+                img.dataset.gscOrigHeight = img.style.height || '';
+            }
+            img.dataset.gscScale = String(clamped);
+            if (clamped === 1) {
+                img.style.width = img.dataset.gscOrigWidth;
+                img.style.height = img.dataset.gscOrigHeight;
+                img.style.maxWidth = img.dataset.gscOrigMaxWidth;
+            } else {
+                const baseW = parseFloat(img.dataset.gscBaseWidth) || 200;
+                img.style.maxWidth = 'none';
+                img.style.width = Math.round(baseW * clamped) + 'px';
+                img.style.height = 'auto';
+            }
+            positionBar(img);
+        }
+
+        document.getElementById('gscImgPlusBtn').onclick = (e) => {
+            e.stopPropagation();
+            if (!activeImg) return;
+            const cur = parseFloat(activeImg.dataset.gscScale || '1');
+            applyImgScale(activeImg, cur + 0.15);
+        };
+
+        document.getElementById('gscImgMinusBtn').onclick = (e) => {
+            e.stopPropagation();
+            if (!activeImg) return;
+            const cur = parseFloat(activeImg.dataset.gscScale || '1');
+            applyImgScale(activeImg, cur - 0.15);
+        };
+
+        document.getElementById('gscImgResetBtn').onclick = (e) => {
+            e.stopPropagation();
+            if (!activeImg) return;
+            applyImgScale(activeImg, 1);
+        };
+
+        bar.addEventListener('mouseenter', () => {
+            if (hideTimer) clearTimeout(hideTimer);
+        });
+
+        bar.addEventListener('mouseleave', () => {
+            hideTimer = setTimeout(() => {
+                bar.style.display = 'none';
+                activeImg = null;
+            }, 250);
+        });
+
+        document.addEventListener('mouseover', (e) => {
+            const img = e.target && e.target.tagName === 'IMG' ? e.target : null;
+            if (!img) return;
+            if (img.closest('#gornitsaRightStrip')) return;
+            const rect = img.getBoundingClientRect();
+            if (rect.width < 60 || rect.height < 60) return;
+
+            if (hideTimer) clearTimeout(hideTimer);
+            activeImg = img;
+            positionBar(img);
+        });
+
+        document.addEventListener('mouseout', (e) => {
+            if (!activeImg || e.target !== activeImg) return;
+            const rel = e.relatedTarget;
+            if (rel && (bar.contains(rel) || rel === bar)) return;
+            hideTimer = setTimeout(() => {
+                bar.style.display = 'none';
+                activeImg = null;
+            }, 250);
+        });
+
+        window.addEventListener('scroll', () => {
+            if (activeImg && bar.style.display === 'flex') positionBar(activeImg);
+        }, true);
+    }
+
     document.addEventListener('DOMContentLoaded', async () => {
         injectStyles();
         buildRightStrip();
         applyZoom();
         initUniversalWindowDragging();
+        initInlineImageZoom();
 
         if (window.GornitsaAuth && window.GornitsaAuth.ready) {
             try {
