@@ -102,6 +102,19 @@
             #gornitsaBgMusicBar {
                 zoom: var(--gsc-win-zoom, 1);
             }
+            .lib-catalog-header,
+            .toc-header,
+            .shop-header,
+            .diag-header,
+            .modal.active > h2,
+            .bookmark-prompt-box > h3,
+            #gornitsaMediaWin > div:first-child,
+            #gornitsaBgMusicBar {
+                cursor: move;
+            }
+            .gsc-dragging-win {
+                user-select: none !important;
+            }
         `;
         document.head.appendChild(style);
     }
@@ -187,6 +200,7 @@
         document.getElementById('gscZoomInBtn').onclick = () => {
             currentZoom = Math.min(MAX_ZOOM, +(currentZoom + STEP_ZOOM).toFixed(2));
             applyZoom();
+        initUniversalWindowDragging();
         };
         document.getElementById('gscZoomOutBtn').onclick = () => {
             currentZoom = Math.max(MIN_ZOOM, +(currentZoom - STEP_ZOOM).toFixed(2));
@@ -239,6 +253,103 @@
             updateBlink('private', 'gscChatPrivateBtn', maxPrivate);
             updateBlink('public', 'gscChatPublicBtn', maxPublic);
         } catch (e) {}
+    }
+
+
+    // === СВОБОДНОЕ ПЕРЕМЕЩЕНИЕ ВСЕХ УМЕНЬШЕННЫХ (НЕ ВО ВЕСЬ ЭКРАН) ОКОН ПО ЭКРАНУ ===
+    const DRAGGABLE_WINDOWS = [
+        '.modal.active',
+        '.lib-catalog-window',
+        '.magic-book-window',
+        '.toc-separate-window',
+        '.bookmark-prompt-box',
+        '.shop-window',
+        '.diag-modal-window',
+        '#gornitsaMediaWin',
+        '#gornitsaBgMusicBar'
+    ].join(', ');
+
+    const INTERACTIVE_SELECTOR = 'button, input, textarea, select, option, a, label, audio, video, iframe, [contenteditable]';
+
+    function initUniversalWindowDragging() {
+        let dragState = null;
+
+        document.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0) return;
+            if (e.target.closest(INTERACTIVE_SELECTOR)) return;
+
+            const win = e.target.closest(DRAGGABLE_WINDOWS);
+            if (!win) return;
+
+            // Не перетаскиваем, если окно развёрнуто на весь экран
+            if (document.fullscreenElement) return;
+            const rect = win.getBoundingClientRect();
+            const isFullScreen = rect.width >= window.innerWidth - 16 && rect.height >= window.innerHeight - 16;
+            if (isFullScreen) return;
+
+            // Разрешаем тянуть за шапку окна, верхнюю область (до 64px) или за любое место мини-плеера
+            const isBgBar = win.id === 'gornitsaBgMusicBar';
+            const inHeader = Boolean(e.target.closest(
+                '.lib-catalog-header, .toc-header, .shop-header, .diag-header, h2, h3'
+            )) || (e.clientY - rect.top <= 64);
+
+            if (!isBgBar && !inHeader) return;
+
+            const zoomVal = parseFloat(getComputedStyle(win).zoom) || 1;
+
+            // Фиксируем текущую позицию окна в координатах экрана
+            win.style.position = 'fixed';
+            win.style.margin = '0';
+            win.style.transform = 'none';
+            win.style.right = 'auto';
+            win.style.bottom = 'auto';
+            win.style.left = (rect.left / zoomVal) + 'px';
+            win.style.top = (rect.top / zoomVal) + 'px';
+
+            win.classList.add('gsc-dragging-win');
+
+            dragState = {
+                win,
+                pointerId: e.pointerId,
+                startX: e.clientX,
+                startY: e.clientY,
+                origLeft: rect.left,
+                origTop: rect.top,
+                width: rect.width,
+                height: rect.height,
+                zoomVal
+            };
+
+            e.preventDefault();
+        });
+
+        document.addEventListener('pointermove', (e) => {
+            if (!dragState || e.pointerId !== dragState.pointerId) return;
+            const dx = e.clientX - dragState.startX;
+            const dy = e.clientY - dragState.startY;
+
+            const minLeft = -dragState.width + 80;
+            const maxLeft = window.innerWidth - 80;
+            const minTop = 0;
+            const maxTop = window.innerHeight - 48;
+
+            const nextLeft = Math.min(Math.max(dragState.origLeft + dx, minLeft), maxLeft);
+            const nextTop = Math.min(Math.max(dragState.origTop + dy, minTop), maxTop);
+
+            dragState.win.style.left = (nextLeft / dragState.zoomVal) + 'px';
+            dragState.win.style.top = (nextTop / dragState.zoomVal) + 'px';
+        });
+
+        const endDrag = (e) => {
+            if (!dragState) return;
+            if (e && typeof e.pointerId === 'number' && e.pointerId !== dragState.pointerId) return;
+            dragState.win.classList.remove('gsc-dragging-win');
+            dragState = null;
+        };
+
+        document.addEventListener('pointerup', endDrag);
+        document.addEventListener('pointercancel', endDrag);
+        window.addEventListener('blur', endDrag);
     }
 
     document.addEventListener('DOMContentLoaded', async () => {
