@@ -217,7 +217,6 @@
                 <label for="admSectionSelect" style="font-weight:bold; color:#000;">Выберите раздел:</label>
                <select id="admSectionSelect" style="padding:8px; font-size:15px; flex:1; min-width:260px;">
                     <option value="app5">Приложение № 5 — Реакции знаков Зодиака (оси 1-1, 2-12, 3-11, 4-10, 5-9, 6-8, 7-7)</option>
-                    <option value="app5_overrides">Приложение № 5.2 — Поправки мягких годов мужчины</option>
                     <option value="app6_7">Приложения № 6 и № 7 — Интересы в жизни</option>
                     <option value="app8">Приложение № 8 — Сочетания групп крови (32 пары)</option>
                     <option value="app9_pairs">Уровень 4 — Взаимоотношения годов (72 пары: (М-Ж) и (Ж-М))</option>
@@ -294,16 +293,6 @@ if (sec === 'ui') {
                 return;
             }
 
-            if (sec === 'app5_overrides') {
-                secEditor.innerHTML = Object.entries(T.app5_overrides || {}).map(([sign, obj]) => `
-                    <div style="background:#fff; border:1px solid #d0d7de; padding:10px; border-radius:6px; margin-bottom:10px;">
-                        <b>Мужчина ${escapeHtml(sign)} (конфликт с ${escapeHtml(obj.conflictWith)}, подходит ${escapeHtml(obj.matchWith)}):</b>
-                        <textarea data-ov-sign="${escapeHtml(sign)}" style="width:100%; padding:8px; margin-top:6px;">${escapeHtml(obj.text)}</textarea>
-                    </div>
-                `).join('');
-                return;
-            }
-
 if (sec === 'app9_diff') {
              const item = T.app9_different_triad || { color: 'red', title: '', text: '' };
              secEditor.innerHTML = `
@@ -353,11 +342,7 @@ if (sec === 'app9_diff') {
                 saveAdminDiagData({ levels6to15: cfg.levels6to15 });
                 return;
             }
-            if (sec === 'app5_overrides') {
-                secEditor.querySelectorAll('[data-ov-sign]').forEach(ta => {
-                    cfg.texts.app5_overrides[ta.dataset.ovSign].text = ta.value;
-                });
-            } else if (sec === 'app9_diff') {
+            if (sec === 'app9_diff') {
                 secEditor.querySelectorAll('[data-card-title]').forEach(inp => {
                     cfg.texts[inp.dataset.cardTitle].title = inp.value;
                 });

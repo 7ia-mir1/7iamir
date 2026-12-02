@@ -490,7 +490,7 @@ renderBloodHelper('p1');
         const p1Animal = getAnimalByYear(Number(p1.year));
         const p2Animal = getAnimalByYear(Number(p2.year));
 
-// УРОВЕНЬ 1: ЗОДИАК (Приложение № 5 + поправки 5.2 — точный поиск по парам 1–12 и декадам)
+// УРОВЕНЬ 1: ЗОДИАК (Приложение № 5 — точный поиск по парам 1–12 и декадам)
         function findApp5Card(app5Obj, direction, z1, z2, sameDec) {
             if (!app5Obj) return null;
             const targetPair = `${z1}-${z2}`;
@@ -520,22 +520,6 @@ renderBloodHelper('p1');
             text: ''
         };
 
-        const isManSoftYear = SOFT_ANIMALS.includes(manAnimal.name);
-        const overrideRule = isManSoftYear ? T.app5_overrides?.[man.zodiac] : null;
-
-        if (overrideRule && woman.zodiac === overrideRule.conflictWith) {
-            lvl1Card = {
-                color: 'red',
-                title: `Уровень 1. Взаимоотношения характеров (${p1.zodiac} — ${p2.zodiac}, ось 1–1)`,
-                text: overrideRule.text
-            };
-        } else if (overrideRule && woman.zodiac === overrideRule.matchWith) {
-            lvl1Card = {
-                color: 'green',
-                title: `Уровень 1. Взаимоотношения характеров (${p1.zodiac} — ${p2.zodiac}, ось 7–7)`,
-                text: `${overrideRule.text}<br><br>${lvl1Card ? lvl1Card.text : ''}`
-            };
-        }
         // УРОВЕНЬ 2: ИНТЕРЕСЫ В ЖИЗНИ (Приложения № 6 и № 7 — полная таблица дат)
         const D1 = [1, 10, 19, 28];
         const D2 = [2, 11, 20, 29];
