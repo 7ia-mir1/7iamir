@@ -660,8 +660,9 @@ renderBloodHelper('p1');
         // УРОВЕНЬ 3: ТЕМПЕРАМЕНТ И ГРУППЫ КРОВИ (Приложение № 8)
         let lvl3Html = '';
         if (!p1.bloodSkipped && !p2.bloodSkipped && ['1', '2', '3', '4'].includes(p1.blood) && ['1', '2', '3', '4'].includes(p2.blood)) {
-            const bKey = `${vec}_${p1.blood}-${p2.blood}`;
-            const bCard = T.app8[bKey];
+            const bPrefix = p1.gender === 'M' ? 'М' : 'Ж';
+            const bKey = `${bPrefix} ${p1.blood} - ${p2.blood}`;
+            const bCard = T.app8[bKey] || T.app8[`${vec}_${p1.blood}-${p2.blood}`];
             if (bCard) {
               lvl3Html = `
                     <div class="diag-report-level ${bCard.color}">
