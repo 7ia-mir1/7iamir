@@ -180,7 +180,7 @@
         const tr = (p.month && p.day) ? findTransition(Number(p.day), Number(p.month), cfg.transitions) : null;
 
         let kfmHtml = '';
-        if (tr) {
+       if (tr && !p.kfmConfirmed) {
             kfmHtml = `
                 <div class="diag-kfm-card">
                     <b>Дата рождения в переходном периоде (${tr.pair}: ${tr.dates}).</b><br>
