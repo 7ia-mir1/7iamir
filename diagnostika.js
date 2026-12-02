@@ -38,11 +38,19 @@
         const base = JSON.parse(JSON.stringify(window.DIAGNOSTIKA_DEFAULT_DATA || {}));
         const texts = JSON.parse(JSON.stringify(window.DIAGNOSTIKA_APP_TEXTS || {}));
         try {
-            const res = await fetch('/api/diagnostika/config');
+            const res = await fetch('/api/diagnostika/config', { cache: 'no-store' });
             const data = await res.json();
             if (data.ok && data.config) {
                 Object.assign(base, data.config);
-                if (data.config.texts) Object.assign(texts, data.config.texts);
+                if (data.config.texts) {
+                    Object.entries(data.config.texts).forEach(([sec, val]) => {
+                        if (['app5', 'app8', 'app9_pairs', 'app10_age'].includes(sec) && val && typeof val === 'object') {
+                            texts[sec] = { ...(texts[sec] || {}), ...val };
+                        } else {
+                            texts[sec] = val;
+                        }
+                    });
+                }
             }
         } catch (e) { /* работаем на базовых настройках */ }
         mergedConfig = { ...base, texts };
