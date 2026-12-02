@@ -442,7 +442,7 @@ function openSundukArchiveWithFee() {
             chitalnya: [
                 { id: 'chit_door', fx: 0.12, fy: 0.58, r: 50, label: "Выход на площадь", type: 'nav', action: () => switchLocation('ploshad') },
                 { id: 'chit_polki', fx: 0.41, fy: 0.46, r: 54, label: "Полки с книгами", type: 'info', action: () => openLibraryCatalog() },
-                { id: 'chit_books_chat', fx: 0.60, fy: 0.72, r: 48, label: "💬 Обсуждение книг (Чат)", type: 'nav', action: () => openOnlineChatModal('books') },
+                { id: 'chit_books_chat', fx: 0.60, fy: 0.72, r: 48, label: "💬 Обсуждение книг (Чат)", type: 'nav', action: () => openBooksChatModal() },
                 { id: 'chit_starik', fx: 0.80, fy: 0.62, r: 52, label: "Библиотекарь (Перечень книг)", type: 'info', action: () => openLibraryCatalog() }
             ],
             detektiv: [
@@ -1763,6 +1763,179 @@ function openSundukArchiveWithFee() {
             }
         });
     </script>
+    
+    <!-- === ОТДЕЛЬНЫЙ ПРОСТОЙ ОБЩИЙ ЧАТ ИЗБЫ-ЧИТАЛЬНИ (ОБСУЖДЕНИЕ КНИГ) === -->
+    <div class="online-chat-modal-overlay" id="booksChatModalOverlay" onclick="if(event.target===this) closeBooksChatModal()">
+        <div class="online-chat-modal-box" id="booksChatModalBox">
+            <div class="online-chat-window-controls" aria-label="Управление окном чата Читальни">
+                <button type="button" class="online-chat-control-btn move" id="booksChatMoveBtn" aria-label="Перемещать">
+                    <span aria-hidden="true">✥</span><span class="online-chat-control-tooltip">Перемещать (сначала нажмите Сжать)</span>
+                </button>
+                <button type="button" class="online-chat-control-btn toggle" id="booksChatToggleBtn" aria-label="Сжать">
+                    <span class="online-chat-control-icon" aria-hidden="true">⤡</span><span class="online-chat-control-tooltip">Сжать</span>
+                </button>
+                <button type="button" class="online-chat-control-btn close online-chat-close-btn" id="booksChatCloseBtn" aria-label="Закрыть" onclick="closeBooksChatModal()">
+                    <span aria-hidden="true">✕</span><span class="online-chat-control-tooltip">Закрыть</span>
+                </button>
+            </div>
+            <div class="online-chat-resize-handle n" data-edge="n" aria-hidden="true"></div>
+            <div class="online-chat-resize-handle s" data-edge="s" aria-hidden="true"></div>
+            <div class="online-chat-resize-handle e" data-edge="e" aria-hidden="true"></div>
+            <div class="online-chat-resize-handle w" data-edge="w" aria-hidden="true"></div>
+            <div class="online-chat-resize-handle nw" data-edge="nw" aria-hidden="true"></div>
+            <div class="online-chat-resize-handle ne" data-edge="ne" aria-hidden="true"></div>
+            <div class="online-chat-resize-handle sw" data-edge="sw" aria-hidden="true"></div>
+            <div class="online-chat-resize-handle se" data-edge="se" aria-hidden="true"></div>
+            <iframe id="booksChatIframe" src="" class="online-chat-iframe" title="Обсуждение книг — Изба-читальня"></iframe>
+        </div>
+    </div>
+
+    <script>
+        function setBooksChatWindowed(windowed) {
+            const box = document.getElementById('booksChatModalBox');
+            const toggleBtn = document.getElementById('booksChatToggleBtn');
+            const moveBtn = document.getElementById('booksChatMoveBtn');
+            if (!box || !toggleBtn || !moveBtn) return;
+
+            box.style.left = '';
+            box.style.top = '';
+            box.style.width = '';
+            box.style.height = '';
+            box.classList.toggle('windowed', windowed);
+
+            const icon = toggleBtn.querySelector('.online-chat-control-icon');
+            const tooltip = toggleBtn.querySelector('.online-chat-control-tooltip');
+            const label = windowed ? 'Развернуть' : 'Сжать';
+            if (icon) icon.textContent = windowed ? '⤢' : '⤡';
+            if (tooltip) tooltip.textContent = label;
+            toggleBtn.setAttribute('aria-label', label);
+
+            const moveTooltip = moveBtn.querySelector('.online-chat-control-tooltip');
+            const moveLabel = windowed ? 'Перемещать' : 'Перемещать (сначала нажмите Сжать)';
+            if (moveTooltip) moveTooltip.textContent = moveLabel;
+            moveBtn.setAttribute('aria-label', moveLabel);
+            moveBtn.setAttribute('aria-disabled', String(!windowed));
+
+            if (windowed) {
+                const rect = box.getBoundingClientRect();
+                box.style.left = `${Math.min(76, Math.max(0, window.innerWidth - rect.width))}px`;
+                box.style.top = `${Math.min(76, Math.max(0, window.innerHeight - rect.height))}px`;
+            }
+        }
+
+        function openBooksChatModal() {
+            const ov = document.getElementById('booksChatModalOverlay');
+            const ifr = document.getElementById('booksChatIframe');
+            sessionStorage.setItem('GORNITSA_LAST_LOC', currentLoc);
+            setBooksChatWindowed(false);
+            if (ifr && (!ifr.getAttribute('src') || ifr.getAttribute('src') === '')) {
+                ifr.setAttribute('src', 'books_chat.html');
+            }
+            if (ov) ov.classList.add('active');
+        }
+
+        function closeBooksChatModal() {
+            const ov = document.getElementById('booksChatModalOverlay');
+            setBooksChatWindowed(false);
+            if (ov) ov.classList.remove('active');
+        }
+
+        (function setupBooksChatControls() {
+            const box = document.getElementById('booksChatModalBox');
+            const moveBtn = document.getElementById('booksChatMoveBtn');
+            const toggleBtn = document.getElementById('booksChatToggleBtn');
+            const iframe = document.getElementById('booksChatIframe');
+            if (!box || !moveBtn || !toggleBtn || !iframe) return;
+
+            let interaction = null;
+            const clamp = (value, min, max) => Math.min(Math.max(value, min), Math.max(min, max));
+
+            function beginInteraction(event, nextInteraction) {
+                if (event.button !== 0 || interaction) return;
+                interaction = nextInteraction;
+                interaction.pointerId = event.pointerId;
+                iframe.style.pointerEvents = 'none';
+                box.classList.toggle('is-moving', nextInteraction.type === 'move');
+                box.classList.toggle('is-resizing', nextInteraction.type === 'resize');
+                if (event.currentTarget.setPointerCapture) {
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                }
+                event.preventDefault();
+            }
+
+            moveBtn.addEventListener('pointerdown', (event) => {
+                if (!box.classList.contains('windowed')) return;
+                const rect = box.getBoundingClientRect();
+                beginInteraction(event, {
+                    type: 'move',
+                    offsetX: event.clientX - rect.left,
+                    offsetY: event.clientY - rect.top
+                });
+            });
+
+            box.querySelectorAll('.online-chat-resize-handle').forEach((handle) => {
+                handle.addEventListener('pointerdown', (event) => {
+                    if (!box.classList.contains('windowed')) return;
+                    const rect = box.getBoundingClientRect();
+                    beginInteraction(event, {
+                        type: 'resize',
+                        edge: event.currentTarget.dataset.edge,
+                        startX: event.clientX,
+                        startY: event.clientY,
+                        left: rect.left,
+                        top: rect.top,
+                        right: rect.right,
+                        bottom: rect.bottom
+                    });
+                });
+            });
+
+            document.addEventListener('pointermove', (event) => {
+                if (!interaction || event.pointerId !== interaction.pointerId) return;
+                if (interaction.type === 'move') {
+                    const rect = box.getBoundingClientRect();
+                    box.style.left = `${clamp(event.clientX - interaction.offsetX, 0, window.innerWidth - rect.width)}px`;
+                    box.style.top = `${clamp(event.clientY - interaction.offsetY, 0, window.innerHeight - rect.height)}px`;
+                    return;
+                }
+                const minWidth = Math.min(480, window.innerWidth);
+                const minHeight = Math.min(340, window.innerHeight);
+                const dx = event.clientX - interaction.startX;
+                const dy = event.clientY - interaction.startY;
+                let { left, top, right, bottom } = interaction;
+                if (interaction.edge.includes('e')) right = clamp(interaction.right + dx, left + minWidth, window.innerWidth);
+                if (interaction.edge.includes('w')) left = clamp(interaction.left + dx, 0, right - minWidth);
+                if (interaction.edge.includes('s')) bottom = clamp(interaction.bottom + dy, top + minHeight, window.innerHeight);
+                if (interaction.edge.includes('n')) top = clamp(interaction.top + dy, 0, bottom - minHeight);
+                box.style.left = `${left}px`;
+                box.style.top = `${top}px`;
+                box.style.width = `${right - left}px`;
+                box.style.height = `${bottom - top}px`;
+            });
+
+            const endInteraction = (event) => {
+                if (!interaction || (event && typeof event.pointerId === 'number' && event.pointerId !== interaction.pointerId)) return;
+                interaction = null;
+                iframe.style.pointerEvents = '';
+                box.classList.remove('is-moving', 'is-resizing');
+            };
+            document.addEventListener('pointerup', endInteraction);
+            document.addEventListener('pointercancel', endInteraction);
+            window.addEventListener('blur', endInteraction);
+
+            toggleBtn.addEventListener('click', () => {
+                setBooksChatWindowed(!box.classList.contains('windowed'));
+            });
+
+            window.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    const ov = document.getElementById('booksChatModalOverlay');
+                    if (ov && ov.classList.contains('active')) closeBooksChatModal();
+                }
+            });
+        })();
+    </script>
+
     <script src="news.js"></script>
     <script src="rules.js"></script>
     <link rel="stylesheet" href="shop-cart.css">

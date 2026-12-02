@@ -799,6 +799,49 @@ if (recipientSelfBlocked) {
       message.created_at,
       message.expires_at,
     ).run();
+    // Автоматическая очистка старых сообщений при перегрузке любого чата
+    try {
+      if (message.target_id === "ALL" || message.target_id === "BOOKS") {
+        await env.DB.prepare(
+          `DELETE FROM chat_messages
+           WHERE target_id = ?
+             AND id NOT IN (
+               SELECT id FROM chat_messages
+               WHERE target_id = ?
+               ORDER BY created_at DESC
+               LIMIT 300
+             )`
+        ).bind(message.target_id, message.target_id).run();
+      } else {
+        await env.DB.prepare(
+          `DELETE FROM chat_messages
+           WHERE channel = ?
+             AND ((sender_id = ? AND target_id = ?) OR (sender_id = ? AND target_id = ?))
+             AND id NOT IN (
+               SELECT id FROM chat_messages
+               WHERE channel = ?
+                 AND ((sender_id = ? AND target_id = ?) OR (sender_id = ? AND target_id = ?))
+               ORDER BY created_at DESC
+               LIMIT 200
+             )`
+        ).bind(
+          channel, message.sender_id, message.target_id, message.target_id, message.sender_id,
+          channel, message.sender_id, message.target_id, message.target_id, message.sender_id
+        ).run();
+      }
+      // Глобальный предохранитель для всей таблицы чата (максимум 5000 сообщений)
+      await env.DB.prepare(
+        `DELETE FROM chat_messages
+         WHERE id NOT IN (
+           SELECT id FROM chat_messages
+           ORDER BY created_at DESC
+           LIMIT 5000
+         )`
+      ).run();
+    } catch (pruneErr) {
+      console.warn("Автоочистка старых сообщений чата пропущена:", pruneErr);
+    }
+
 let emailDebug = "skipped";
     try {
       if (message && message.target_id && message.target_id !== "ALL" && message.target_id !== "BOOKS") {

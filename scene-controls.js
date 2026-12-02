@@ -126,6 +126,14 @@
 
     function openChatRoom(roomType) {
         markSeen(roomType);
+        if (roomType === 'books') {
+            if (typeof window.openBooksChatModal === 'function') {
+                window.openBooksChatModal();
+            } else {
+                window.location.href = 'books_chat.html';
+            }
+            return;
+        }
         if (typeof window.openOnlineChatModal === 'function') {
             window.openOnlineChatModal(roomType);
         } else {
@@ -178,7 +186,8 @@
 
     async function pollChatUnread() {
         const chatOv = document.getElementById('onlineChatModalOverlay');
-        if (chatOv && chatOv.classList.contains('active')) return;
+        const booksOv = document.getElementById('booksChatModalOverlay');
+        if ((chatOv && chatOv.classList.contains('active')) || (booksOv && booksOv.classList.contains('active'))) return;
         try {
             const res = await fetch('/api/chat?limit=60', { cache: 'no-store', credentials: 'same-origin' });
             if (!res.ok) return;
