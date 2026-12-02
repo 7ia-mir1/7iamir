@@ -33,7 +33,7 @@
     flex-shrink: 0;
   }
   .books-chat-thumb {
-    height: 64px;
+    height: 60px;
     width: auto;
     border-radius: 8px;
     border: 2px solid #f3c663;
@@ -49,13 +49,13 @@
     min-width: 0;
   }
   .books-chat-title {
-    font-size: 20px;
+    font-size: 19px;
     font-weight: 700;
     color: #ffe3a3;
     text-shadow: 0 2px 4px #000;
   }
   .books-chat-sub {
-    font-size: 13.5px;
+    font-size: 13px;
     color: #e8d1a6;
   }
   .books-messages {
@@ -70,7 +70,7 @@
   .b-msg-row {
     display: flex;
     flex-direction: column;
-    max-width: 72%;
+    max-width: 78%;
     align-self: flex-start;
   }
   .b-msg-row.mine {
@@ -105,6 +105,32 @@
     word-break: break-word;
     color: #000000;
   }
+  .b-msg-img {
+    display: block;
+    margin-top: 8px;
+    max-width: 300px;
+    max-height: 240px;
+    border-radius: 8px;
+    border: 2px solid #8b5a2b;
+    cursor: zoom-in;
+  }
+  .b-msg-file {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    padding: 6px 10px;
+    background: rgba(92, 56, 28, 0.14);
+    border: 1.5px solid #8b5a2b;
+    border-radius: 7px;
+    color: #2b180a;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .b-msg-file:hover {
+    background: rgba(92, 56, 28, 0.24);
+  }
   .books-empty {
     text-align: center;
     color: #5c381c;
@@ -114,7 +140,7 @@
   }
   .books-input-bar {
     display: flex;
-    gap: 10px;
+    gap: 8px;
     align-items: stretch;
     padding: 10px 14px;
     background: linear-gradient(180deg, #523017 0%, #361e0c 100%);
@@ -138,8 +164,23 @@
   .books-textarea:focus {
     border-color: #f3c663;
   }
+  .books-tool-btn {
+    padding: 0 12px;
+    background: linear-gradient(180deg, #8b5a2b 0%, #5c381c 100%);
+    color: #fff6dc;
+    border: 2px solid #f3c663;
+    border-radius: 8px;
+    font-family: 'Georgia', serif;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .books-tool-btn:hover {
+    filter: brightness(1.12);
+  }
   .books-send-btn {
-    padding: 0 22px;
+    padding: 0 18px;
     background: linear-gradient(180deg, #b57c32 0%, #7d4e16 100%);
     color: #fff6dc;
     border: 2px solid #f3c663;
@@ -160,7 +201,7 @@
   <header class="books-chat-header">
     <img class="books-chat-thumb" src="images/chitalnya.jpeg" alt="Старик в Избе-читальне">
     <div class="books-chat-title-box">
-      <div class="books-chat-title">📚 Обсуждение книг — Изба-читальня</div>
+      <div class="books-chat-title">📚 Чат — Обсуждение книг</div>
       <div class="books-chat-sub" id="booksUserLabel">Общий чат между ИД • Ваш ID: загрузка...</div>
     </div>
   </header>
@@ -171,6 +212,8 @@
 
   <div class="books-input-bar">
     <textarea id="booksInput" class="books-textarea" placeholder="Напишите сообщение о книгах... (Enter — отправить, Shift+Enter — новая строка)"></textarea>
+    <button type="button" id="booksPhotoBtn" class="books-tool-btn" title="Отправить картинку или скан (JPG, PNG, WebP, PDF)">🖼 Скан / Фото</button>
+    <input type="file" id="booksFileInput" accept="image/*,.pdf" style="display:none;">
     <button type="button" id="booksSendBtn" class="books-send-btn">Отправить →</button>
   </div>
 </div>
@@ -185,6 +228,8 @@
   const listEl = document.getElementById('booksMessages');
   const inputEl = document.getElementById('booksInput');
   const sendBtn = document.getElementById('booksSendBtn');
+  const photoBtn = document.getElementById('booksPhotoBtn');
+  const fileInput = document.getElementById('booksFileInput');
   const userLbl = document.getElementById('booksUserLabel');
 
   async function initId() {
@@ -194,9 +239,7 @@
         if (u && u.id) myId = String(u.id);
       }
     } catch (e) {}
-    if (!myId) {
-      myId = localStorage.getItem('GORNITSA_USER_ID') || '';
-    }
+    if (!myId) myId = localStorage.getItem('GORNITSA_USER_ID') || '';
     if (!myId) {
       try {
         const r = await fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' });
@@ -213,6 +256,67 @@
 
   function isNearBottom() {
     return (listEl.scrollHeight - listEl.scrollTop - listEl.clientHeight) <= 60;
+  }
+
+  function dataUrlByteLength(dataUrl) {
+    const idx = dataUrl.indexOf(',');
+    if (idx === -1) return 0;
+    const b64 = dataUrl.slice(idx + 1);
+    const pad = b64.endsWith('==') ? 2 : (b64.endsWith('=') ? 1 : 0);
+    return Math.floor((b64.length * 3) / 4) - pad;
+  }
+
+  function compressImageFile(file, maxBytes = 330 * 1024) {
+    return new Promise((resolve, reject) => {
+      const objUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(objUrl);
+        let w = img.naturalWidth || img.width;
+        let h = img.naturalHeight || img.height;
+        const maxSideSteps = [1280, 1024, 800, 640, 480, 360];
+        const qualitySteps = [0.85, 0.72, 0.58, 0.45, 0.32];
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        for (const maxSide of maxSideSteps) {
+          let tw = w, th = h;
+          if (tw > maxSide || th > maxSide) {
+            const ratio = Math.min(maxSide / tw, maxSide / th);
+            tw = Math.max(1, Math.round(tw * ratio));
+            th = Math.max(1, Math.round(th * ratio));
+          }
+          canvas.width = tw;
+          canvas.height = th;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, tw, th);
+          ctx.drawImage(img, 0, 0, tw, th);
+          for (const q of qualitySteps) {
+            const dataUrl = canvas.toDataURL('image/jpeg', q);
+            const bytes = dataUrlByteLength(dataUrl);
+            if (bytes <= maxBytes) {
+              resolve({ dataUrl, sizeKb: Math.max(1, Math.ceil(bytes / 1024)) });
+              return;
+            }
+          }
+        }
+        const fb = canvas.toDataURL('image/jpeg', 0.25);
+        resolve({ dataUrl: fb, sizeKb: Math.max(1, Math.ceil(dataUrlByteLength(fb) / 1024)) });
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objUrl);
+        reject(new Error('Не удалось прочитать изображение.'));
+      };
+      img.src = objUrl;
+    });
+  }
+
+  function readFileAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error('Не удалось прочитать файл.'));
+      reader.readAsDataURL(file);
+    });
   }
 
   function render(forceBottom = false) {
@@ -232,10 +336,33 @@
       const meta = document.createElement('div');
       meta.className = 'b-msg-meta';
       meta.innerHTML = `<span>ID ${String(m.sender_id || '')}</span><span>${t}</span>`;
-      const txt = document.createElement('div');
-      txt.className = 'b-msg-text';
-      txt.textContent = m.text || '';
-      bubble.append(meta, txt);
+      bubble.appendChild(meta);
+
+      if (m.text) {
+        const txt = document.createElement('div');
+        txt.className = 'b-msg-text';
+        txt.textContent = m.text;
+        bubble.appendChild(txt);
+      }
+
+      if (m.image_data_url && /^data:image\//i.test(m.image_data_url)) {
+        const im = document.createElement('img');
+        im.className = 'b-msg-img';
+        im.src = m.image_data_url;
+        im.alt = 'Скан / картинка';
+        im.onclick = () => window.open(m.image_data_url, '_blank');
+        bubble.appendChild(im);
+      }
+
+      if (m.file_data_url && m.file_name) {
+        const a = document.createElement('a');
+        a.className = 'b-msg-file';
+        a.href = m.file_data_url;
+        a.download = m.file_name;
+        a.textContent = `📄 ${m.file_name}${m.file_size_formatted ? ' (' + m.file_size_formatted + ')' : ''}`;
+        bubble.appendChild(a);
+      }
+
       row.appendChild(bubble);
       listEl.appendChild(row);
     });
@@ -260,25 +387,23 @@
     }
   }
 
-  async function sendMessage() {
-    const text = inputEl.value.trim();
-    if (!text) return;
+  async function sendPayload(payload) {
     if (!myId) {
       alert('Сначала войдите в аккаунт.');
       return;
     }
     sendBtn.disabled = true;
+    photoBtn.disabled = true;
     try {
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'same-origin',
-        body: JSON.stringify({
+        body: JSON.stringify(Object.assign({
           sender_id: myId,
           target_id: 'BOOKS',
-          channel: 'books',
-          text
-        })
+          channel: 'books'
+        }, payload))
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
@@ -291,15 +416,66 @@
       alert('Ошибка сети при отправке.');
     } finally {
       sendBtn.disabled = false;
+      photoBtn.disabled = false;
       inputEl.focus();
     }
   }
 
-  sendBtn.addEventListener('click', sendMessage);
+  sendBtn.addEventListener('click', () => {
+    const text = inputEl.value.trim();
+    if (!text) return;
+    sendPayload({ text });
+  });
+
   inputEl.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      sendMessage();
+      const text = inputEl.value.trim();
+      if (text) sendPayload({ text });
+    }
+  });
+
+  photoBtn.addEventListener('click', () => {
+    fileInput.value = '';
+    fileInput.click();
+  });
+
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) return;
+    const orig = photoBtn.textContent;
+    photoBtn.textContent = '⏳ Обработка...';
+    photoBtn.disabled = true;
+    try {
+      const caption = inputEl.value.trim();
+      if (file.type.startsWith('image/')) {
+        const { dataUrl, sizeKb } = await compressImageFile(file, 330 * 1024);
+        await sendPayload({
+          text: caption,
+          image_data_url: dataUrl,
+          image_size_kb: sizeKb
+        });
+      } else if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
+        if (file.size > 1200 * 1024) {
+          alert('PDF-скан слишком большой (максимум 1.2 МБ). Сожмите PDF или отправьте скан как картинку.');
+          return;
+        }
+        const dataUrl = await readFileAsDataUrl(file);
+        const kb = Math.max(1, Math.ceil(file.size / 1024));
+        await sendPayload({
+          text: caption,
+          file_name: file.name,
+          file_size_formatted: kb + ' КБ',
+          file_data_url: dataUrl
+        });
+      } else {
+        alert('Поддерживаются картинки (JPG, PNG, WebP) и сканы в формате PDF.');
+      }
+    } catch (err) {
+      alert('Ошибка: ' + err.message);
+    } finally {
+      photoBtn.textContent = orig;
+      photoBtn.disabled = false;
     }
   });
 

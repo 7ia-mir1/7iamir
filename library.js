@@ -77,7 +77,10 @@
                 <div class="lib-catalog-window">
                     <div class="lib-catalog-header">
                         <strong style="font-size:18px;">📚 Изба-читальня: Перечень книг</strong>
-                        <button type="button" class="book-btn close-btn" id="libCatalogCloseBtn" title="Вернуться в Читальню">✖</button>
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <button type="button" class="book-btn" id="libOpenBooksChatBtn" style="background:linear-gradient(to bottom,#7a5230,#4a301a); color:#ffd700; border:1.5px solid #ffd700; padding:6px 14px; font-weight:bold; cursor:pointer;" title="Открыть общий чат обсуждения книг">💬 Чат - Обсуждение книг</button>
+                            <button type="button" class="book-btn close-btn" id="libCatalogCloseBtn" title="Вернуться в Читальню">✖</button>
+                        </div>
                     </div>
                     <div class="lib-catalog-search">
                         <span>🔍</span>
@@ -143,6 +146,13 @@
         document.body.appendChild(root);
 
         document.getElementById('libCatalogCloseBtn').onclick = closeLibraryCatalog;
+        document.getElementById('libOpenBooksChatBtn').onclick = () => {
+            if (typeof window.openBooksChatModal === 'function') {
+                window.openBooksChatModal();
+            } else {
+                window.location.href = 'books_chat.html';
+            }
+        };
         document.getElementById('libCatalogSearchInput').addEventListener('input', renderCatalogList);
 
         document.getElementById('libOpenTocBtn').onclick = openLibToc;

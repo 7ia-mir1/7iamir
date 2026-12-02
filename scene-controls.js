@@ -89,12 +89,26 @@
             .gsc-btn.gsc-unread-blink {
                 animation: gscGreenBlink 2s infinite !important;
             }
+            /* Масштабирование всех окон сайта через ползунок + / - на правой полоске */
+            .modal.active,
+            .lib-catalog-window,
+            .magic-book-window,
+            .toc-separate-window,
+            .bookmark-prompt-box,
+            .online-chat-modal-box.windowed,
+            .shop-window,
+            .diag-modal-window,
+            #gornitsaMediaWin,
+            #gornitsaBgMusicBar {
+                zoom: var(--gsc-win-zoom, 1);
+            }
         `;
         document.head.appendChild(style);
     }
 
     function applyZoom() {
         window.GORNITSA_SCENE_ZOOM = currentZoom;
+        document.documentElement.style.setProperty('--gsc-win-zoom', String(currentZoom));
         localStorage.setItem(STORAGE_ZOOM_KEY, String(currentZoom));
         const lbl = document.getElementById('gscZoomLabel');
         if (lbl) lbl.textContent = `${Math.round(currentZoom * 100)}%`;
@@ -156,9 +170,9 @@
             <button type="button" class="gsc-btn" id="gscChatPrivateBtn" title="Личный чат (от ИД, Верховного, Полиции)">✉️</button>
             <button type="button" class="gsc-btn" id="gscChatPublicBtn" title="Общий чат">💬</button>
             <div class="gsc-divider"></div>
-            <button type="button" class="gsc-btn gsc-zoom-btn" id="gscZoomInBtn" title="Увеличить картинку">+</button>
+            <button type="button" class="gsc-btn gsc-zoom-btn" id="gscZoomInBtn" title="Увеличить картинки и окна сайта">+</button>
             <span class="gsc-zoom-label" id="gscZoomLabel" title="Сбросить масштаб до 100%">${Math.round(currentZoom * 100)}%</span>
-            <button type="button" class="gsc-btn gsc-zoom-btn" id="gscZoomOutBtn" title="Уменьшить картинку">−</button>
+            <button type="button" class="gsc-btn gsc-zoom-btn" id="gscZoomOutBtn" title="Уменьшить картинки и окна сайта">−</button>
         `;
         document.body.appendChild(strip);
 
