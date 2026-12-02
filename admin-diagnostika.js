@@ -354,7 +354,7 @@ if (sec === 'app9_diff') {
                 secEditor.querySelectorAll('[data-ov-sign]').forEach(ta => {
                     cfg.texts.app5_overrides[ta.dataset.ovSign].text = ta.value;
                 });
-            } else if (sec === 'app9_10') {
+            } else if (sec === 'app9_diff') {
                 secEditor.querySelectorAll('[data-card-title]').forEach(inp => {
                     cfg.texts[inp.dataset.cardTitle].title = inp.value;
                 });
