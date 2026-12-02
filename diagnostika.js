@@ -602,8 +602,10 @@ renderBloodHelper('p1');
             lvl5Card = T.app10_ideal;
         }
 
-        const p1Label = `${p1.gender === 'M' ? 'Мужчина' : 'Женщина'}: ${p1.day}.${String(p1.month).padStart(2, '0')}.${p1.year} (${p1.zodiac}, год ${p1Animal.name})`;
-        const p2Label = `${p2.gender === 'M' ? 'Мужчина' : 'Женщина'}: ${p2.day}.${String(p2.month).padStart(2, '0')}.${p2.year} (${p2.zodiac}, год ${p2Animal.name})`;
+        const p1Blood = (!p1.bloodSkipped && ['1', '2', '3', '4'].includes(p1.blood)) ? ` (${p1.blood}-я группа крови)` : '';
+        const p2Blood = (!p2.bloodSkipped && ['1', '2', '3', '4'].includes(p2.blood)) ? ` (${p2.blood}-я группа крови)` : '';
+        const p1Label = `${p1.gender === 'M' ? 'Мужчина' : 'Женщина'}: ${p1.day}.${String(p1.month).padStart(2, '0')}.${p1.year}${p1Blood}`;
+        const p2Label = `${p2.gender === 'M' ? 'Мужчина' : 'Женщина'}: ${p2.day}.${String(p2.month).padStart(2, '0')}.${p2.year}${p2Blood}`;
 
        const hasConflicts = [lvl1Card, lvl2Card, lvl4Card, lvl5Card].some(c => c && c.color !== 'green') ||
             (lvl3Html.includes('diag-report-level red') || lvl3Html.includes('diag-report-level yellow'));
