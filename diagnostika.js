@@ -213,6 +213,8 @@
         const canShowYear = Boolean(p.gender && p.month && p.day && p.zodiac && (!tr || p.kfmConfirmed));
         const canShowConfirmYear = canShowYear && Boolean(p.year) && !p.yearConfirmed;
         const canShowBlood = canShowYear && p.yearConfirmed;
+        const lockDate = Boolean(p.yearConfirmed);
+        const lockBlood = Boolean(state.p1.bloodSkipped || p.bloodSkipped || ['1', '2', '3', '4'].includes(p.blood));
 
         return `
             <div class="diag-step-box">
@@ -229,7 +231,7 @@
                 ${p.gender ? `
                 <div class="diag-row">
                     <label>Месяц рождения:</label>
-                    <select class="diag-select" data-field="${personKey}.month">
+                    <select class="diag-select" data-field="${personKey}.month" ${lockDate ? 'disabled' : ''}>
                         <option value="">Месяц</option>
                         ${MONTHS.map(m => `<option value="${m.num}" ${Number(p.month) === m.num ? 'selected' : ''}>${m.name}</option>`).join('')}
                     </select>
@@ -238,7 +240,7 @@
                 ${p.month ? `
                 <div class="diag-row">
                     <label>День рождения:</label>
-                    <select class="diag-select" data-field="${personKey}.day">
+                    <select class="diag-select" data-field="${personKey}.day" ${lockDate ? 'disabled' : ''}>
                         ${daysOptions}
                     </select>
                     ${(p.day && p.zodiac && (!tr || p.kfmConfirmed)) ? `<span class="diag-zodiac-badge"> ${p.zodiac}</span>` : ''}
@@ -249,7 +251,7 @@
                 ${canShowYear ? `
                 <div class="diag-row" style="margin-top:12px;">
                     <label>Год рождения:</label>
-                    <select class="diag-select" data-field="${personKey}.year">
+                    <select class="diag-select" data-field="${personKey}.year" ${lockDate ? 'disabled' : ''}>
                         ${yearsOptions}
                     </select>
                 </div>` : ''}
@@ -262,7 +264,7 @@
                 ${canShowBlood ? `
                 <div class="diag-row" style="margin-top:12px;">
                     <label>Группа крови:</label>
-                    <select class="diag-select" data-field="${personKey}.blood" ${(state.p1.bloodSkipped || p.bloodSkipped) ? 'disabled' : ''}>
+                    <select class="diag-select" data-field="${personKey}.blood" ${lockBlood ? 'disabled' : ''}>
                         <option value="">— выберите группу —</option>
                         <option value="1" ${p.blood === '1' ? 'selected' : ''}>I (1 группа)</option>
                         <option value="2" ${p.blood === '2' ? 'selected' : ''}>II (2 группа)</option>
@@ -336,7 +338,7 @@
             <div class="diag-step-box">
                 <div class="diag-row">
                     <label>Кто смотрит диагностику:</label>
-                    <select class="diag-select" id="diagViewerSelect">
+                    <select class="diag-select" id="diagViewerSelect" ${state.p1.yearConfirmed ? 'disabled' : ''}>
                         <option value="">— выберите —</option>
                         <option value="M" ${state.viewer === 'M' ? 'selected' : ''}>Смотрит МУЖЧИНА</option>
                         <option value="W" ${state.viewer === 'W' ? 'selected' : ''}>Смотрит ЖЕНЩИНА</option>
