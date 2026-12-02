@@ -195,6 +195,17 @@
             <button type="button" class="rt-btn" data-act="toggleSource" title="Показать/скрыть HTML-код">
                 <span>Код </></span>
             </button>
+            <span class="rich-sep"></span>
+            <button type="button" class="rt-btn" data-act="insertImage" title="Вставить картинку с автосжатием">
+                <span>🖼️ Картинка</span>
+            </button>
+            <select class="rt-sel" data-act="imgAlign" title="Как текст обтекает картинку">
+                <option value="left">Обтекание: слева</option>
+                <option value="right">Обтекание: справа</option>
+                <option value="center">По центру</option>
+            </select>
+            <span style="font-size:12px; color:#333; font-family:Arial,sans-serif;">(до 5 МБ, сжимается само)</span>
+            <input type="file" accept="image/*" data-act="imgFile" style="display:none;">
         `;
 
         const area = document.createElement('div');
@@ -265,7 +276,74 @@
                 });
             }
         });
+let savedRange = null;
+        const saveSelection = () => {
+            const sel = window.getSelection();
+            if (sel && sel.rangeCount > 0 && area.contains(sel.anchorNode)) {
+                savedRange = sel.getRangeAt(0).cloneRange();
+            }
+        };
+        area.addEventListener('keyup', saveSelection);
+        area.addEventListener('mouseup', saveSelection);
 
+        const imgBtn = toolbar.querySelector('[data-act="insertImage"]');
+        const imgAlignSel = toolbar.querySelector('[data-act="imgAlign"]');
+        const imgFileInp = toolbar.querySelector('[data-act="imgFile"]');
+
+        if (imgBtn && imgFileInp) {
+            imgBtn.addEventListener('click', () => {
+                if (sourceMode) return;
+                saveSelection();
+                imgFileInp.value = '';
+                imgFileInp.click();
+            });
+
+            imgFileInp.addEventListener('change', () => {
+                const file = imgFileInp.files && imgFileInp.files[0];
+                if (!file) return;
+                if (file.size > 5 * 1024 * 1024) {
+                    alert('Файл слишком большой! Максимум — 5 МБ.');
+                    return;
+                }
+                const align = imgAlignSel ? imgAlignSel.value : 'left';
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const maxW = align === 'center' ? 720 : 380;
+                        let w = img.width;
+                        let h = img.height;
+                        if (w > maxW) {
+                            h = Math.round(h * (maxW / w));
+                            w = maxW;
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                        const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+
+                        let style = 'display:block; margin:10px auto; max-width:100%; height:auto; border-radius:6px;';
+                        if (align === 'left') {
+                            style = 'float:left; margin:4px 14px 10px 0; max-width:45%; height:auto; border-radius:6px;';
+                        } else if (align === 'right') {
+                            style = 'float:right; margin:4px 0 10px 14px; max-width:45%; height:auto; border-radius:6px;';
+                        }
+
+                        area.focus();
+                        if (savedRange) {
+                            const sel = window.getSelection();
+                            sel.removeAllRanges();
+                            sel.addRange(savedRange);
+                        }
+                        document.execCommand('insertHTML', false, `<img src="${dataUrl}" style="${style}" alt="">`);
+                        syncToTextarea();
+                    };
+                    img.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
         textarea.style.display = 'none';
         textarea.parentNode.insertBefore(wrap, textarea);
         wrap.appendChild(toolbar);
