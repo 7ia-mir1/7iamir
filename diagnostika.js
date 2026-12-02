@@ -351,9 +351,9 @@
             </div>` : ''}
         `;
 
-        bindWizardEvents();
-        renderBloodHelper('p1');
+renderBloodHelper('p1');
         renderBloodHelper('p2');
+        bindWizardEvents();
     }
 
     function bindWizardEvents() {
