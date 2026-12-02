@@ -220,7 +220,9 @@
                     <option value="app5_overrides">Приложение № 5.2 — Поправки мягких годов мужчины</option>
                     <option value="app6_7">Приложения № 6 и № 7 — Интересы в жизни</option>
                     <option value="app8">Приложение № 8 — Сочетания групп крови (32 пары)</option>
-                    <option value="app9_10">Приложения № 9 и № 10 — Годы рождения и разница возраста</option>
+                    <option value="app9_pairs">Уровень 4 — Взаимоотношения годов (72 пары: (М-Ж) и (Ж-М))</option>
+                    <option value="app9_diff">Уровень 4 — Годы из разных групп (если пары нет в таблице)</option>
+                    <option value="app10_age">Уровень 5 — Разница в возрасте (5 вариантов)</option>
                     <option value="levels6to15">Уровни 6–15 — Памятка для самостоятельной проверки</option>
                     <option value="ui">Заголовки уровней, шапки и тексты интерфейса</option>
                 </select>
