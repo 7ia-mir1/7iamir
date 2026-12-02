@@ -617,7 +617,7 @@ async function handleChat(request, env, session) {
               image_data_url, image_size_kb, file_data_url, file_size_formatted,
               delete_scope, no_save, channel, created_at, expires_at
        FROM chat_messages
-       WHERE (target_id = 'ALL') OR (sender_id = ? AND target_id != 'ALL') OR (target_id = ? AND sender_id != 'ALL')
+       WHERE (target_id IN ('ALL', 'BOOKS')) OR (sender_id = ? AND target_id NOT IN ('ALL', 'BOOKS')) OR (target_id = ? AND sender_id NOT IN ('ALL', 'BOOKS'))
        ORDER BY created_at DESC
        LIMIT ?`,
     ).bind(userId, userId, limit + 1).all();
@@ -671,9 +671,10 @@ async function handleChat(request, env, session) {
         ? body.delete_scope
         : "off";
     
-    const requestedChannel = body.channel == null ? (targetId === "ALL" ? "public" : "private") : body.channel;
-    if (!["public", "private", "supreme", "police"].includes(requestedChannel) ||
-        (targetId === "ALL") !== (requestedChannel === "public")) {
+    const requestedChannel = body.channel == null ? (targetId === "ALL" ? "public" : (targetId === "BOOKS" ? "books" : "private")) : body.channel;
+    if (!["public", "books", "private", "supreme", "police"].includes(requestedChannel) ||
+        (targetId === "ALL") !== (requestedChannel === "public") ||
+        (targetId === "BOOKS") !== (requestedChannel === "books")) {
       return errorResponse("Некорректный канал сообщения.");
     }
     const channel = requestedChannel;
@@ -711,7 +712,7 @@ async function handleChat(request, env, session) {
     const imageSizeKb = imageInfo ? Math.ceil(imageInfo.byteLength / 1024) : null;
 
     if (!/^\d{1,10}$/.test(senderId) ||
-        !(targetId === "ALL" || /^\d{1,10}$/.test(targetId)) ||
+        !(targetId === "ALL" || targetId === "BOOKS" || /^\d{1,10}$/.test(targetId)) ||
         text.length > 10000 || (fileUrl && fileUrl.length > 2048) ||
         (fileName && fileName.length > 255) ||
         (fileSizeFormatted && fileSizeFormatted.length > 50) ||
@@ -720,7 +721,7 @@ async function handleChat(request, env, session) {
       return errorResponse("Некорректные данные сообщения.");
     }
 
-    if (targetId !== "ALL") {
+    if (targetId !== "ALL" && targetId !== "BOOKS") {
       if (targetId === senderId) {
         return errorResponse("Нельзя отправить личное сообщение самому себе.");
       }
@@ -800,7 +801,7 @@ if (recipientSelfBlocked) {
     ).run();
 let emailDebug = "skipped";
     try {
-      if (message && message.target_id && message.target_id !== "ALL") {
+      if (message && message.target_id && message.target_id !== "ALL" && message.target_id !== "BOOKS") {
         const targetUser = await env.DB.prepare(
           "SELECT id, email FROM users WHERE id = ?"
         ).bind(String(message.target_id)).first();

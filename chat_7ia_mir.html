@@ -2990,6 +2990,7 @@ textarea.reply-flash-border {
         <!-- Закреплённая панель служебных кнопок -->
         <div class="sidebar-fixed-buttons">
           <button type="button" class="sidebar-service-btn" id="generalChatBtn" data-room="ALL" title="Общий чат для всех">Общий чат</button>
+          <button type="button" class="sidebar-service-btn" id="booksChatBtn" data-room="BOOKS" title="Общий чат в Избе-читальне: Обсуждение книг">📚 Обсуждение книг</button>
           <div class="sidebar-btn-row">
             <button type="button" class="btn-info-circle" onclick="openSupremeInfoModal(); event.stopPropagation();" title="Информация о Верховном" aria-label="Информация">?</button>
             <button type="button" class="sidebar-service-btn" id="supremeChatBtn" title="Чат с Верховным">Верховный</button>
@@ -3372,11 +3373,11 @@ textarea.reply-flash-border {
       console.error('[Chat] Не удалось восстановить открытый чат:', error);
       return;
     }
-    if (!state || !['public', 'private', 'supreme', 'police'].includes(state.type)) return;
-    if (state.type !== 'public' && !/^\d{1,10}$/.test(state.targetId)) return;
+    if (!state || !['public', 'books', 'private', 'supreme', 'police'].includes(state.type)) return;
+    if (state.type !== 'public' && state.type !== 'books' && !/^\d{1,10}$/.test(state.targetId)) return;
     if (state.type !== 'public' && state.targetId === myId) return;
     selectedRoomType = state.type;
-    selectedTargetId = state.type === 'public' ? 'ALL' : state.targetId;
+    selectedTargetId = state.type === 'public' ? 'ALL' : (state.type === 'books' ? 'BOOKS' : state.targetId);
     isSupremeChatSelected = state.type === 'supreme';
     if (selectedTargetId !== 'ALL' && !onlineUsers.some(user => user.id === selectedTargetId)) {
       onlineUsers.push({ id: selectedTargetId, label: `ID ${selectedTargetId}`, online: false, strictNoSave: false });
@@ -3598,6 +3599,9 @@ textarea.reply-flash-border {
     if (selectedRoomType === 'public') {
       title = 'Общий зал';
       showBlockBtn = false;
+    } else if (selectedRoomType === 'books') {
+      title = '📚 Обсуждение книг (Изба-читальня)';
+      showBlockBtn = false;
     } else if (selectedRoomType === 'supreme') {
      title = supremeUserId === myId ? `Верховному: ID ${selectedTargetId}` : 'Верховный';
       showBlockBtn = false;
@@ -3649,6 +3653,10 @@ textarea.reply-flash-border {
     if (generalChatBtn) {
       generalChatBtn.classList.toggle('active', selectedRoomType === 'public');
       generalChatBtn.setAttribute('aria-pressed', String(selectedRoomType === 'public'));
+    }
+    if (booksChatBtn) {
+      booksChatBtn.classList.toggle('active', selectedRoomType === 'books');
+      booksChatBtn.setAttribute('aria-pressed', String(selectedRoomType === 'books'));
     }
     updatePrivacyBadge();
   }
@@ -3836,6 +3844,20 @@ textarea.reply-flash-border {
       generalChatBtn.addEventListener('click', () => {
         selectedTargetId = 'ALL';
         selectedRoomType = 'public';
+        isSupremeChatSelected = false;
+        closeBlocksModal();
+        renderOnlineList();
+        updateRoomHeader();
+        messagesAreaEl.innerHTML = '';
+        renderMessages({ forceScrollBottom: true });
+        saveChatState();
+      });
+    }
+
+    if (booksChatBtn) {
+      booksChatBtn.addEventListener('click', () => {
+        selectedTargetId = 'BOOKS';
+        selectedRoomType = 'books';
         isSupremeChatSelected = false;
         closeBlocksModal();
         renderOnlineList();
@@ -4039,7 +4061,7 @@ if (supremeChatBtn) {
       expiresAt: row.expires_at ? Number(row.expires_at) * 1000 : null,
       deleteScope: row.delete_scope || 'off',
       noSave: Boolean(row.no_save),
-   channel: selectedRoomType === 'police' ? 'police' : (selectedRoomType === 'supreme' ? 'supreme' : 'private'),
+      channel: row.channel || (row.target_id === 'ALL' ? 'public' : (row.target_id === 'BOOKS' ? 'books' : 'private')),
       synced: true,
     };
   }
@@ -4136,9 +4158,11 @@ if (supremeChatBtn) {
         no_save: noSave,
         channel: selectedRoomType === 'public'
   ? 'public'
-  : (selectedRoomType === 'police'
-    ? 'police'
-    : (selectedRoomType === 'supreme' ? 'supreme' : 'private')),
+  : (selectedRoomType === 'books'
+    ? 'books'
+    : (selectedRoomType === 'police'
+      ? 'police'
+      : (selectedRoomType === 'supreme' ? 'supreme' : 'private'))),
         expires_in: expiresIn
       })
     });
@@ -4209,6 +4233,7 @@ const supremeBtn = document.getElementById('supremeChatBtn') || document.getElem
 
 
 if (selectedRoomType === 'public') return targetId === 'ALL';
+      if (selectedRoomType === 'books') return targetId === 'BOOKS' || m.channel === 'books';
       if (selectedRoomType === 'supreme') {
         if (m.channel !== 'supreme') return false;
         if (myId === supremeUserId && (!selectedTargetId || selectedTargetId === myId)) return true;
@@ -4473,7 +4498,7 @@ replyBtn.addEventListener('click', () => {
   function addMessageToChat(payload) {
     // Проверка на блокировку
     const targetId = payload.targetId || selectedTargetId;
-    if (targetId !== 'ALL' && isUserBlocked(targetId)) {
+    if (targetId !== 'ALL' && targetId !== 'BOOKS' && isUserBlocked(targetId)) {
       alert(`Вы не можете отправить сообщение ID ${targetId}, потому что вы блокировали этого пользователя или он заблокировал вас.`);
       return;
     }
@@ -4499,7 +4524,7 @@ replyBtn.addEventListener('click', () => {
       id: 'msg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
       senderId: payload.senderId || myId,
       targetId: targetId,
-      channel: selectedRoomType === 'public' ? 'public' : selectedRoomType === 'supreme' ? 'supreme' : 'private',
+      channel: selectedRoomType === 'public' ? 'public' : selectedRoomType === 'books' ? 'books' : selectedRoomType === 'police' ? 'police' : selectedRoomType === 'supreme' ? 'supreme' : 'private',
       text: payload.text || '',
       imageDataUrl: payload.imageDataUrl || null,
       imageSizeKb: payload.imageSizeKb || null,
@@ -4716,7 +4741,8 @@ replyBtn.addEventListener('click', () => {
         } else if (window.history.length > 1) {
           window.history.back();
         } else {
-          window.location.href = 'index.html';
+          const lastLoc = sessionStorage.getItem('GORNITSA_LAST_LOC') || 'izba';
+          window.location.href = 'index.html?loc=' + encodeURIComponent(lastLoc);
         }
       });
     }
@@ -4786,6 +4812,7 @@ replyBtn.addEventListener('click', () => {
 
   // Объявления кнопок (обработчики будут добавлены позже в initializeButtonHandlers())
   const generalChatBtn = document.getElementById('generalChatBtn');
+  const booksChatBtn = document.getElementById('booksChatBtn');
   const blocksBtn = document.getElementById('blocksBtn');
   const supremeChatBtn = document.getElementById('supremeChatBtn');
   const policeBtn = document.getElementById('policeBtn');
@@ -4940,6 +4967,58 @@ window.openPoliceChat = function() {
       overlay.classList.remove('open');
     }
   }
+
+
+  // Переключение нужного чата по команде от правой полоски сайта (index.html)
+  window.addEventListener('message', (event) => {
+    if (event.origin !== window.location.origin) return;
+    const data = event.data || {};
+    if (data.type !== 'OPEN_CHAT_ROOM') return;
+    const room = data.room;
+    if (room === 'books') {
+      selectedTargetId = 'BOOKS';
+      selectedRoomType = 'books';
+      isSupremeChatSelected = false;
+    } else if (room === 'public') {
+      selectedTargetId = 'ALL';
+      selectedRoomType = 'public';
+      isSupremeChatSelected = false;
+    } else if (room === 'private') {
+      // Если есть непрочитанный диалог (личный, Верховный или Полиция) — открываем его
+      const unreadPrivate = onlineUsers.find(u => u.id !== 'ALL' && hasUnreadMessages('private', u.id));
+      if (unreadPrivate) {
+        openDirectChat(unreadPrivate.id, false);
+        return;
+      }
+      const hasUnreadPolice = messages.some(m => m.channel === 'police' && String(m.senderId) !== String(myId) && Number(m.createdAt || 0) > Number(localStorage.getItem(`7iamir_seen_${myId}_police`) || 0));
+      if (hasUnreadPolice && typeof window.openPoliceChat === 'function') {
+        window.openPoliceChat();
+        return;
+      }
+      if (supremeUserId && supremeUserId !== myId) {
+        const hasUnreadSupreme = hasUnreadMessages('supreme', supremeUserId);
+        if (hasUnreadSupreme) {
+          openDirectChat(supremeUserId, true);
+          return;
+        }
+      }
+      // Иначе открываем первый доступный личный диалог
+      const firstUser = onlineUsers.find(u => u.id !== 'ALL' && u.id !== myId && !isUserBlocked(u.id));
+      if (firstUser) {
+        openDirectChat(firstUser.id, false);
+        return;
+      } else if (supremeUserId && supremeUserId !== myId) {
+        openDirectChat(supremeUserId, true);
+        return;
+      }
+    }
+    closeBlocksModal();
+    renderOnlineList();
+    updateRoomHeader();
+    if (messagesAreaEl) messagesAreaEl.innerHTML = '';
+    renderMessages({ forceScrollBottom: true });
+    saveChatState();
+  });
 
   // ===== ИНИЦИАЛИЗАЦИЯ ПОЛУЧЕНИЯ ID И ПРИСУТСТВИЯ =====
   // Единственная точка инициализации - displayUserIdBadge() ниже

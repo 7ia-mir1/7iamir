@@ -441,7 +441,8 @@ function openSundukArchiveWithFee() {
             ],
             chitalnya: [
                 { id: 'chit_door', fx: 0.12, fy: 0.58, r: 50, label: "Выход на площадь", type: 'nav', action: () => switchLocation('ploshad') },
-              { id: 'chit_polki', fx: 0.41, fy: 0.46, r: 54, label: "Полки с книгами", type: 'info', action: () => openLibraryCatalog() },
+                { id: 'chit_polki', fx: 0.41, fy: 0.46, r: 54, label: "Полки с книгами", type: 'info', action: () => openLibraryCatalog() },
+                { id: 'chit_books_chat', fx: 0.60, fy: 0.72, r: 48, label: "💬 Обсуждение книг (Чат)", type: 'nav', action: () => openOnlineChatModal('books') },
                 { id: 'chit_starik', fx: 0.80, fy: 0.62, r: 52, label: "Библиотекарь (Перечень книг)", type: 'info', action: () => openLibraryCatalog() }
             ],
             detektiv: [
@@ -596,7 +597,6 @@ function openSundukArchiveWithFee() {
 
             if (window.GornitsaMedia && typeof GornitsaMedia.onLocationChange === 'function') {
                 GornitsaMedia.onLocationChange('ozero');
-                GornitsaMedia.stopBackgroundMusic();
             }
             const mediaModal = document.getElementById('gornitsaMediaModal');
             if (mediaModal) mediaModal.remove();
@@ -713,7 +713,7 @@ function openSundukArchiveWithFee() {
             const iw = img.naturalWidth;
             const ih = img.naturalHeight;
 
-            const scale = Math.max(cw / iw, ch / ih);
+            const scale = Math.max(cw / iw, ch / ih) * (window.GORNITSA_SCENE_ZOOM || 1);
             const w = iw * scale;
             const h = ih * scale;
             const x = (cw - w) / 2;
@@ -1558,9 +1558,10 @@ function openSundukArchiveWithFee() {
             }
         }
 
-        function openOnlineChatModal() {
+        function openOnlineChatModal(targetRoom) {
             const ov = document.getElementById('onlineChatModalOverlay');
             const ifr = document.getElementById('onlineChatIframe');
+            sessionStorage.setItem('GORNITSA_LAST_LOC', currentLoc);
             setOnlineChatWindowed(false);
             if (ifr && (!ifr.getAttribute('src') || ifr.getAttribute('src') === '')) {
                 ifr.setAttribute('src', 'chat_7ia_mir.html');
@@ -1569,6 +1570,15 @@ function openSundukArchiveWithFee() {
                 ov.classList.add('active');
                 sessionStorage.setItem('GORNITSA_CHAT_OPEN', '1');
                 sessionStorage.setItem('GORNITSA_CHAT_WINDOWED', 'false');
+            }
+            if (targetRoom && ifr) {
+                const sendRoom = () => {
+                    try {
+                        ifr.contentWindow.postMessage({ type: 'OPEN_CHAT_ROOM', room: targetRoom }, window.location.origin);
+                    } catch (e) {}
+                };
+                sendRoom();
+                setTimeout(sendRoom, 350);
             }
         }
         function closeOnlineChatModal() {
@@ -1766,6 +1776,7 @@ function openSundukArchiveWithFee() {
 <script src="diagnostika-texts.js?v=20261202"></script>
 <script src="diagnostika.js?v=20261202"></script>
 <script src="archiv.js"></script>
+<script src="scene-controls.js"></script>
 
 </body>
 </html>

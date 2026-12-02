@@ -662,7 +662,7 @@
                     </div>
                 `;
             } else if (url.includes('youtube.com') || url.includes('youtu.be')) {
-                engineHTML = `<div style="margin-top:8px;">${this.buildProtectedYouTubeBox(url, '120px', true)}</div>`;
+                engineHTML = `<div style="margin-top:8px;">${this.buildProtectedYouTubeBox(url, this.bgCategory === 'mirror' ? '210px' : '120px', true)}</div>`;
             } else {
                 const fullUrl = (url.startsWith('http') || url.startsWith('data:') || url.startsWith('blob:'))
                     ? url : (BEGET_SERVER_BASE_URL + url);
@@ -670,7 +670,7 @@
                 if (isVideo && !/\.(mp3|wav|ogg)$/i.test(fullUrl)) {
                     engineHTML = `
                         <div style="margin-top:8px; position:relative;">
-                            <video id="bgMediaEl" controls autoplay style="width:100%; max-height:150px; border-radius:8px; background:#000; border:1px solid #d4af37;">
+                            <video id="bgMediaEl" controls autoplay style="width:100%; max-height:${this.bgCategory === 'mirror' ? '230px' : '150px'}; border-radius:8px; background:#000; border:1px solid #d4af37;">
                                 <source src="${fullUrl}">
                             </video>
                         </div>
@@ -886,14 +886,8 @@
         },
 
         onLocationChange: function (newLoc) {
-            if (newLoc !== 'izba') {
-                this.stopBackgroundMusic();
-                const modal = document.getElementById('gornitsaMediaModal');
-                if (modal && this.activeCategory !== 'cinema') {
-                    modal.remove();
-                    sessionStorage.removeItem('GORNITSA_MEDIA_WINDOW');
-                }
-            }
+            // Музыка и клипы продолжают играть фоном по всему сайту;
+            // остановить их можно кнопкой ✖ на мини-плеере на любой странице.
         },
 
         buildPlayerHTML: async function (item, category) {
@@ -1055,7 +1049,7 @@
 
             const meta = CATEGORY_META[this.activeCategory] || CATEGORY_META.mirror;
             const vol = this.getVolume(this.activeCategory);
-            const isBgCapable = (this.activeCategory === 'gramophone' || this.activeCategory === 'bayun');
+            const isBgCapable = (this.activeCategory === 'gramophone' || this.activeCategory === 'bayun' || this.activeCategory === 'mirror');
 
             const overlay = document.createElement('div');
             overlay.id = 'gornitsaMediaModal';
