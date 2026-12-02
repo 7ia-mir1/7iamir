@@ -3034,7 +3034,7 @@ textarea.reply-flash-border {
             <div class="toolbar-row">
               <div class="attach-And-Emoji">
                 <button type="button" class="wood-btn" id="emojiBtn" aria-label="Открыть смайлы" title="Открыть смайлы">😊</button>
-                <button type="button" class="wood-btn utility-btn" disabled title="Отправка изображений отключена">🖼 Фото</button>
+                <button type="button" class="wood-btn utility-btn" id="photoAttachBtn" title="Отправить фото (автосжатие)">🖼 Фото</button><input type="file" id="photoFileInput" accept="image/*" style="display:none;">
                 <button type="button" class="wood-btn utility-btn" disabled title="Подарки пока недоступны">🎁 Подарки</button>
 
                 <div class="emoji-popover" id="emojiPopover">
@@ -3657,6 +3657,14 @@ textarea.reply-flash-border {
     if (booksChatBtn) {
       booksChatBtn.classList.toggle('active', selectedRoomType === 'books');
       booksChatBtn.setAttribute('aria-pressed', String(selectedRoomType === 'books'));
+    }
+    const photoBtnEl = document.getElementById('photoAttachBtn');
+    if (photoBtnEl) {
+      const canSendPhoto = ['private', 'supreme', 'police'].includes(selectedRoomType);
+      photoBtnEl.disabled = !canSendPhoto;
+      photoBtnEl.title = canSendPhoto
+        ? 'Отправить фото (автоматически сжимается до нужного размера)'
+        : 'Отправка фото доступна в личном чате, Верховном и Полиции';
     }
     updatePrivacyBadge();
   }
@@ -4568,6 +4576,104 @@ replyBtn.addEventListener('click', () => {
 
   if (sendBtnEl) {
     sendBtnEl.addEventListener('click', handleSendText);
+  }
+
+  // === ОТПРАВКА КАРТИНОК С АВТОМАТИЧЕСКИМ СЖАТИЕМ (ЛИЧНЫЙ ЧАТ, ВЕРХОВНЫЙ, ПОЛИЦИЯ) ===
+  const photoAttachBtnEl = document.getElementById('photoAttachBtn');
+  const photoFileInputEl = document.getElementById('photoFileInput');
+
+  function dataUrlByteLength(dataUrl) {
+    const commaIdx = dataUrl.indexOf(',');
+    if (commaIdx === -1) return 0;
+    const b64 = dataUrl.slice(commaIdx + 1);
+    const pad = b64.endsWith('==') ? 2 : (b64.endsWith('=') ? 1 : 0);
+    return Math.floor((b64.length * 3) / 4) - pad;
+  }
+
+  function compressImageFile(file, maxBytes = 330 * 1024) {
+    return new Promise((resolve, reject) => {
+      const objUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(objUrl);
+        let w = img.naturalWidth || img.width;
+        let h = img.naturalHeight || img.height;
+        const maxSideSteps = [1280, 1024, 800, 640, 480, 360];
+        const qualitySteps = [0.85, 0.72, 0.58, 0.45, 0.32];
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+
+        for (const maxSide of maxSideSteps) {
+          let tw = w, th = h;
+          if (tw > maxSide || th > maxSide) {
+            const ratio = Math.min(maxSide / tw, maxSide / th);
+            tw = Math.max(1, Math.round(tw * ratio));
+            th = Math.max(1, Math.round(th * ratio));
+          }
+          canvas.width = tw;
+          canvas.height = th;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, tw, th);
+          ctx.drawImage(img, 0, 0, tw, th);
+
+          for (const q of qualitySteps) {
+            const dataUrl = canvas.toDataURL('image/jpeg', q);
+            const bytes = dataUrlByteLength(dataUrl);
+            if (bytes <= maxBytes) {
+              resolve({ dataUrl, sizeKb: Math.max(1, Math.ceil(bytes / 1024)) });
+              return;
+            }
+          }
+        }
+        // Крайний запасной вариант
+        const fallbackUrl = canvas.toDataURL('image/jpeg', 0.25);
+        const fallbackBytes = dataUrlByteLength(fallbackUrl);
+        resolve({ dataUrl: fallbackUrl, sizeKb: Math.max(1, Math.ceil(fallbackBytes / 1024)) });
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objUrl);
+        reject(new Error('Не удалось прочитать изображение.'));
+      };
+      img.src = objUrl;
+    });
+  }
+
+  if (photoAttachBtnEl && photoFileInputEl) {
+    photoAttachBtnEl.addEventListener('click', () => {
+      if (!['private', 'supreme', 'police'].includes(selectedRoomType)) {
+        alert('Отправка картинок доступна только в личном чате (другим ИД), Верховном и Полиции.');
+        return;
+      }
+      photoFileInputEl.value = '';
+      photoFileInputEl.click();
+    });
+
+    photoFileInputEl.addEventListener('change', async () => {
+      const file = photoFileInputEl.files && photoFileInputEl.files[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        alert('Выберите файл изображения (JPG, PNG, WebP и т. д.).');
+        return;
+      }
+      const origText = photoAttachBtnEl.textContent;
+      photoAttachBtnEl.disabled = true;
+      photoAttachBtnEl.textContent = '⏳ Сжатие...';
+      try {
+        const { dataUrl, sizeKb } = await compressImageFile(file, 330 * 1024);
+        const caption = messageInputEl ? messageInputEl.value.trim() : '';
+        addMessageToChat({
+          text: caption,
+          imageDataUrl: dataUrl,
+          imageSizeKb: sizeKb
+        });
+        if (messageInputEl) messageInputEl.value = '';
+      } catch (err) {
+        alert('Ошибка при сжатии картинки: ' + err.message);
+      } finally {
+        photoAttachBtnEl.textContent = origText;
+        photoAttachBtnEl.disabled = !['private', 'supreme', 'police'].includes(selectedRoomType);
+      }
+    });
   }
   if (messageInputEl) {
     messageInputEl.addEventListener('keydown', (e) => {
