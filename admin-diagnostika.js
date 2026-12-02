@@ -12,11 +12,11 @@
                 Object.assign(base, data.config);
                 if (data.config.texts) {
                     Object.entries(data.config.texts).forEach(([sec, val]) => {
-                        if (sec === 'app5' && val && typeof val === 'object') {
-                            Object.entries(val).forEach(([k, item]) => {
-                                if (texts.app5[k]) texts.app5[k] = item;
-                            });
-                        } else {
+                       if ((sec === 'app5' || sec === 'app9_pairs' || sec === 'app10_age') && val && typeof val === 'object') {
+                         Object.entries(val).forEach(([k, item]) => {
+                             if (texts[sec] && texts[sec][k]) texts[sec][k] = item;
+                         });
+                     } else {
                             texts[sec] = val;
                         }
                     });
