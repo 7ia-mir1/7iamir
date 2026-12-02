@@ -304,19 +304,16 @@ if (sec === 'ui') {
                 return;
             }
 
-            if (sec === 'app9_10') {
-                const keys = [
-                    'app9_different_triad', 'app9_same_triad_harmony', 'app9_same_triad_same_year', 'app9_same_triad_woman_stronger',
-                    'app10_ideal', 'app10_woman_older', 'app10_over8', 'app10_other_diff'
-                ];
-                secEditor.innerHTML = keys.map(k => `
-                    <div style="background:#fff; border:1px solid #d0d7de; padding:10px; border-radius:6px; margin-bottom:10px;">
-                        <input type="text" data-card-title="${k}" value="${escapeHtml(T[k]?.title || '')}" style="width:100%; padding:6px; font-weight:bold; margin-bottom:6px;">
-                        <textarea data-card-text="${k}" style="width:100%; padding:8px;">${escapeHtml(T[k]?.text || '')}</textarea>
-                    </div>
-                `).join('');
-                return;
-            }
+if (sec === 'app9_diff') {
+             const item = T.app9_different_triad || { color: 'red', title: '', text: '' };
+             secEditor.innerHTML = `
+                 <div style="background:#fff; border:1px solid #d0d7de; padding:10px; border-radius:6px; margin-bottom:10px;">
+                     <input type="text" data-card-title="app9_different_triad" value="${escapeHtml(item.title)}" style="width:100%; padding:6px; font-weight:bold; margin-bottom:6px;">
+                     <textarea data-card-text="app9_different_triad" style="width:100%; padding:8px;">${escapeHtml(item.text)}</textarea>
+                 </div>
+             `;
+             return;
+         }
 
             const dict = T[sec] || {};
             secEditor.innerHTML = Object.entries(dict).map(([k, item]) => `
