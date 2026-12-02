@@ -585,7 +585,7 @@ renderBloodHelper('p1');
             `;
        }
 
-        // УРОВЕНЬ 4: СОЦИАЛЬНЫЕ ХАРАКТЕРЫ ПО ГОДАМ (по таблице номеров 1–12 из книги)
+       // УРОВЕНЬ 4: СОЦИАЛЬНЫЕ ХАРАКТЕРЫ ПО ГОДАМ (по таблице номеров 1–12 из книги)
         const pairKey = `(${vec}) ${p1Animal.index}_${p2Animal.index}`;
         const lvl4Card = (T.app9_pairs && T.app9_pairs[pairKey])
             ? T.app9_pairs[pairKey]
