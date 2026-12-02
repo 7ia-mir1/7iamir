@@ -184,7 +184,7 @@
             kfmHtml = `
                 <div class="diag-kfm-card">
                     <b>Дата рождения в переходном периоде (${tr.pair}: ${tr.dates}).</b><br>
-                    Выберите характеристику, которая точно описывает человека:
+                    Выберите характер:
                     <div style="margin-top:8px;">
                         <label style="display:block; margin-bottom:10px; cursor:pointer;">
                             <input type="radio" name="kfm_${personKey}" value="${tr.sign1}" ${p.zodiac === tr.sign1 && p.kfmConfirmed ? 'checked' : ''}>
