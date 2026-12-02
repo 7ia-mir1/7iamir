@@ -536,23 +536,139 @@ renderBloodHelper('p1');
                 text: `${overrideRule.text}<br><br>${lvl1Card ? lvl1Card.text : ''}`
             };
         }
-        // УРОВЕНЬ 2: ИНТЕРЕСЫ В ЖИЗНИ (Приложения № 6 и № 7)
-        const n1 = reduceNumber(p1.day);
-        const n2 = reduceNumber(p2.day);
-        let lvl2Card = T.app6_7.none;
-        const isSameVibro = (n1 === n2) || (n1 === 2 && n2 === 7) || (n1 === 7 && n2 === 2);
-        const isPartialPair = (
-            (Number(p1.month) === 2 && [1, 3, 7, 9].includes(n1) && [3, 4, 8].includes(n2)) ||
-            (Number(p1.month) === 3 && [1, 2, 4, 7].includes(n1) && [3, 4, 9].includes(n2)) ||
-            (Number(p1.month) === 6 && [1, 3, 4, 8, 9].includes(n1) && [2, 5, 7].includes(n2)) ||
-            (Number(p1.month) === 7 && [3, 5, 7].includes(n1) && [4, 7].includes(n2)) ||
-            (Number(p1.month) === 11 && [4, 7].includes(n1) && [4, 9].includes(n2)) ||
-            (Number(p1.month) === 12 && [1, 4].includes(n1) && n2 === 3)
+        // УРОВЕНЬ 2: ИНТЕРЕСЫ В ЖИЗНИ (Приложения № 6 и № 7 — полная таблица дат)
+        const D1 = [1, 10, 19, 28];
+        const D2 = [2, 11, 20, 29];
+        const D3 = [3, 12, 21, 30];
+        const D4 = [4, 13, 22, 31];
+        const D5 = [5, 14, 23];
+        const D6 = [6, 15, 24];
+        const D7 = [7, 16, 25];
+        const D8 = [8, 17, 26];
+        const D9 = [9, 18, 27];
+        const ALL_M = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+
+        const m1 = Number(p1.month), d1 = Number(p1.day);
+        const m2 = Number(p2.month), d2 = Number(p2.day);
+        const n1 = reduceNumber(d1);
+        const n2 = reduceNumber(d2);
+
+        function matchSide(m, d, ruleM, ruleD) {
+            return ruleM.includes(m) && ruleD.includes(d);
+        }
+        function matchMutualPair(aM, aD, bM, bD) {
+            return (matchSide(m1, d1, aM, aD) && matchSide(m2, d2, bM, bD))
+                || (matchSide(m2, d2, aM, aD) && matchSide(m1, d1, bM, bD));
+        }
+
+        const MUTUAL_RULES = [
+            [[1, 2, 3, 6], D1, [1, 2, 3, 6], D4],
+            [[5, 7, 11], D1, [5, 7, 11], D2],
+            [[4], D1, [4], D8],
+            [[4], D1, [3, 4, 8], D9],
+            [[5], D1, [3, 5, 7, 8, 11, 12], D2],
+            [[6], [28], [3, 5, 7, 8, 11, 12], D2],
+            [[6], [28], [2, 3, 4, 10, 11], D7],
+            [[6], [28], [7], [25]],
+            [[7], D1, [3, 8, 11, 12], D2],
+            [[7], D1, [1, 2, 3, 6, 12], D4],
+            [[7], D1, [2, 3, 4, 10, 11], D7],
+            [[7], D1, [7], [25]],
+            [[8], D1, [1, 2, 3, 6, 12], D4],
+            [[9], D1, [3, 5, 7, 8, 11, 12], D2],
+            [[9], D1, [1, 2, 3, 6, 12], D4],
+            [[9], D1, [2, 3, 10, 11], D7],
+            [[9], D1, [7], [25]],
+            [[10], D1, [3, 5, 7, 8, 11, 12], D2],
+            [[10], D1, [8], D6],
+            [[10], D1, [4, 11], D8],
+            [[10], D1, [7], [26]],
+            [[11], D1, [3, 8, 12], D2],
+            [[11], D1, [1, 2, 3, 6, 12], D4],
+            [[11], D1, [2, 3, 4, 10, 11], D7],
+            [[11], D1, [7], [25]],
+            [[3], D2, [5, 7, 9, 11], D1],
+            [[5], D2, [6], [28]],
+            [[5], D2, [7, 9], D1],
+            [[12], D2, [7], D3],
+            [[12], D2, [6], [30]],
+            [[3, 4, 5, 12], D3, [3, 4, 5, 12], D6],
+            [[3], D3, [7, 8], D6],
+            [[3, 4, 11, 12], D3, [1, 3, 9], D9],
+            [[3, 4, 11, 12], D3, [2, 11], [27]],
+            [[3, 4, 5, 9, 10, 12], D3, [3, 4, 5, 7, 8, 12], D6],
+            [[6], D3, [12], D5],
+            [[5], [30], [12], D5],
+            [[9], D3, [12], D5],
+            [[12], [30], [3], D8],
+            [[1, 2, 3, 4, 7, 8, 9, 10, 11, 12], D4, ALL_M, D8],
+            [[5], D4, [8], D6],
+            [[5, 10], D5, [6, 9], D6],
+            [[5, 11], D5, [6], D9],
+            [[4, 11, 12], D6, [1, 3, 9], D9],
+            [[4, 11, 12], D6, [11], [27]]
+        ];
+
+        const ONE_SIDED_MAN_RULES = [
+            [[2, 3, 12], D1, D3],
+            [[5], [28], D5],
+            [[6], D1, D5],
+            [[3], D2, D4],
+            [[5], D2, D6],
+            [[6, 7], D3, D7],
+            [[3], [31], D9],
+            [[6], D4, D5],
+            [[11], D4, D9],
+            [[12], D4, D3],
+            [[7], D5, D7],
+            [[10], D5, D8],
+            [[2, 3, 11], D7, D4],
+            [[7], [25], D4],
+            [[4], [26], D6],
+            [[6], [26], [...D2, ...D7]],
+            [[2], D9, D8],
+            [[6], [27], [...D2, ...D7]]
+        ];
+
+        const ONE_SIDED_WOMAN_RULES = [
+            [[2, 3, 12], D1, D3],
+            [[5], [28], D5],
+            [[6], D1, D5],
+            [[3], D2, D4],
+            [[6, 7], D3, D7],
+            [[3], [31], D9],
+            [[6], D4, D5],
+            [[11], D4, D9],
+            [[12], D4, D3],
+            [[7], D5, D7],
+            [[10], D5, D8],
+            [[2, 3, 11], D7, D4],
+            [[7], [25], D4],
+            [[4], [26], D6],
+            [[6], [26], [...D2, ...D7]],
+            [[2], D9, D8],
+            [[6], [27], [...D2, ...D7]]
+        ];
+
+        const isMutualInterests = (n1 === n2)
+            || (n1 === 2 && n2 === 7)
+            || (n1 === 7 && n2 === 2)
+            || MUTUAL_RULES.some(([aM, aD, bM, bD]) => matchMutualPair(aM, aD, bM, bD));
+
+        const activeOneSidedRules = state.viewer === 'M' ? ONE_SIDED_MAN_RULES : ONE_SIDED_WOMAN_RULES;
+        const isOneSidedInterests = !isMutualInterests && activeOneSidedRules.some(
+            ([vM, vD, pD]) => matchSide(m1, d1, vM, vD) && pD.includes(d2)
         );
-        if (isSameVibro) {
-            lvl2Card = T.app6_7.mutual;
-        } else if (isPartialPair) {
-            lvl2Card = T.app6_7.partial;
+
+        const app67 = T.app6_7 || {};
+        let lvl2Card = app67['Интересы в жизни разные у обоих (для М и Ж)'] || app67.none || { color: 'red', title: '', text: '' };
+        if (isMutualInterests) {
+            lvl2Card = app67['Интересы в жизни совместимы (для М и Ж)'] || app67.mutual || lvl2Card;
+        } else if (isOneSidedInterests) {
+            const keyOneSided = state.viewer === 'M'
+                ? 'Интересы в жизни не взаимные (Смотрит МУЖЧИНА)'
+                : 'Интересы в жизни не взаимные (Смотрит ЖЕНЩИНА)';
+            lvl2Card = app67[keyOneSided] || app67.partial || lvl2Card;
         }
 
         // УРОВЕНЬ 3: ТЕМПЕРАМЕНТ И ГРУППЫ КРОВИ (Приложение № 8)

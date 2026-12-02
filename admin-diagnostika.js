@@ -12,7 +12,7 @@
                 Object.assign(base, data.config);
                 if (data.config.texts) {
                     Object.entries(data.config.texts).forEach(([sec, val]) => {
-                       if ((sec === 'app5' || sec === 'app9_pairs' || sec === 'app10_age') && val && typeof val === 'object') {
+                       if ((sec === 'app5' || sec === 'app6_7' || sec === 'app9_pairs' || sec === 'app10_age') && val && typeof val === 'object') {
                          Object.entries(val).forEach(([k, item]) => {
                              if (texts[sec] && texts[sec][k]) texts[sec][k] = item;
                          });
@@ -317,7 +317,7 @@ if (sec === 'app9_diff') {
 
             const dict = T[sec] || {};
             secEditor.innerHTML = Object.entries(dict).map(([k, item]) => {
-                const showTitleInput = sec !== 'app5' && item.title !== undefined && String(item.title).trim() !== '' && String(item.title).trim() !== String(k).trim();
+                const showTitleInput = sec !== 'app5' && sec !== 'app6_7' && item.title !== undefined && String(item.title).trim() !== '' && String(item.title).trim() !== String(k).trim();
                 return `
                 <div style="background:#fff; border:1px solid #d0d7de; padding:10px; border-radius:6px; margin-bottom:10px;">
                     <div style="display:flex; gap:10px; margin-bottom:8px; align-items:center; flex-wrap:wrap;">
