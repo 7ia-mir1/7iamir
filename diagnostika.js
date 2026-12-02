@@ -116,7 +116,7 @@
             overlay.innerHTML = `
                 <div class="diag-modal-window">
                     <div class="diag-header">
-                        <h3 id="diagModalTitle">Диагностика пар (Лесовичок)</h3>
+                        <h3 id="diagModalTitle">Диагностика пар</h3>
                         <button class="diag-close-btn" id="diagCloseBtn">✕ Закрыть</button>
                     </div>
                     <div class="diag-body" id="diagModalBody"></div>
@@ -689,7 +689,7 @@
 
     window.openDiagnostikaLesovichok = async function () {
         const overlay = ensureModal();
-        document.getElementById('diagModalTitle').textContent = 'Диагностика пар — Лесовичок';
+        document.getElementById('diagModalTitle').textContent = 'Диагностика пар';
         overlay.classList.add('open');
         await loadConfig();
         resetAll();
