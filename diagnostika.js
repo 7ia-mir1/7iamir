@@ -204,7 +204,7 @@
 
         const canShowYear = Boolean(p.gender && p.month && p.day && p.zodiac && (!tr || p.kfmConfirmed));
         const canShowConfirmYear = canShowYear && Boolean(p.year) && !p.yearConfirmed;
-        const canShowBlood = canShowYear && p.yearConfirmed;
+        const canShowBlood = canShowYear && p.yearConfirmed && !(personKey === 'p2' && state.p1.bloodSkipped);
 
         return `
             <div class="diag-step-box">
