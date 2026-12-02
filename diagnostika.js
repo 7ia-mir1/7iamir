@@ -254,7 +254,7 @@
                 ${canShowBlood ? `
                 <div class="diag-row" style="margin-top:12px;">
                     <label>Группа крови:</label>
-                    <select class="diag-select" data-field="${personKey}.blood">
+                    <select class="diag-select" data-field="${personKey}.blood" ${(state.p1.bloodSkipped || p.bloodSkipped) ? 'disabled' : ''}>
                         <option value="">— выберите группу —</option>
                         <option value="1" ${p.blood === '1' ? 'selected' : ''}>I (1 группа)</option>
                         <option value="2" ${p.blood === '2' ? 'selected' : ''}>II (2 группа)</option>
