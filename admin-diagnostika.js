@@ -316,20 +316,23 @@ if (sec === 'app9_diff') {
          }
 
             const dict = T[sec] || {};
-            secEditor.innerHTML = Object.entries(dict).map(([k, item]) => `
+            secEditor.innerHTML = Object.entries(dict).map(([k, item]) => {
+                const showTitleInput = sec !== 'app5' && item.title !== undefined && String(item.title).trim() !== '' && String(item.title).trim() !== String(k).trim();
+                return `
                 <div style="background:#fff; border:1px solid #d0d7de; padding:10px; border-radius:6px; margin-bottom:10px;">
-                    <div style="display:flex; gap:8px; margin-bottom:6px; align-items:center; flex-wrap:wrap;">
-                        <code style="background:#eaeef2; padding:4px 8px; border-radius:4px; font-weight:bold;">${escapeHtml(k)}</code>
-                        <select data-dict-color="${escapeHtml(k)}" style="padding:4px;">
+                    <div style="display:flex; gap:10px; margin-bottom:8px; align-items:center; flex-wrap:wrap;">
+                        <code style="background:#eaeef2; padding:6px 12px; border-radius:6px; font-weight:bold; font-size:17px;">${escapeHtml(k)}</code>
+                        <select data-dict-color="${escapeHtml(k)}" style="padding:6px 8px;">
                             <option value="green" ${item.color === 'green' ? 'selected' : ''}>Зелёный (гармония)</option>
                             <option value="yellow" ${item.color === 'yellow' ? 'selected' : ''}>Жёлтый (оговорки)</option>
                             <option value="red" ${item.color === 'red' ? 'selected' : ''}>Красный (конфликт)</option>
                         </select>
-                        ${item.title !== undefined ? `<input type="text" data-dict-title="${escapeHtml(k)}" value="${escapeHtml(item.title)}" style="flex:1; min-width:240px; padding:6px; font-weight:bold;">` : ''}
+                        ${showTitleInput ? `<input type="text" data-dict-title="${escapeHtml(k)}" value="${escapeHtml(item.title)}" style="flex:1; min-width:240px; padding:6px; font-weight:bold;">` : ''}
                     </div>
                     <textarea data-dict-text="${escapeHtml(k)}" style="width:100%; padding:8px;">${escapeHtml(item.text || '')}</textarea>
                 </div>
-            `).join('');
+            `;
+            }).join('');
         }
 
         secSelect.onchange = renderSectionEditor;
