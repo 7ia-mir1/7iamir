@@ -16,12 +16,12 @@
 .magic-book-window {
     width: min(1120px, 96vw);
     height: min(860px, 94vh);
-    background: linear-gradient(135deg, #fbf2de 0%, #f2e1be 50%, #e7ce9e 100%);
-    color: #2b180a;
+    background: #f6f3ea;
+    color: #000000;
     border: 5px solid #6e4726;
     outline: 2px solid #d4af37;
     border-radius: 14px;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.95), inset 0 0 45px rgba(139, 90, 43, 0.25);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.9), inset 0 0 18px rgba(139, 90, 43, 0.08);
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -32,14 +32,14 @@
 
 /* Тонкая верхняя полоска только с текущей главой и статусом закладки (название книги и кнопки сверху убраны) */
 .book-subheader {
-    background: rgba(92, 54, 24, 0.14);
-    padding: 5px 22px;
-    border-bottom: 1px dashed #b89356;
+    background: #ebe6d9;
+    padding: 6px 22px;
+    border-bottom: 1px solid #d4cbb8;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-size: 13px;
-    color: #5a3214;
+    font-size: 13.5px;
+    color: #1a1a1a;
     font-style: italic;
     flex-shrink: 0;
 }
@@ -47,10 +47,12 @@
 /* Текст идёт от самого верха окна */
 .book-page-content {
     flex: 1;
-    padding: 16px 34px 20px 34px;
+    padding: 18px 36px 22px 36px;
     overflow-y: auto;
-    line-height: 1.65;
-    font-size: 16.5px;
+    line-height: 1.7;
+    font-size: 17px;
+    background: #f6f3ea;
+    color: #000000;
 }
 .book-page-content::after {
     content: "";
@@ -58,12 +60,22 @@
     clear: both;
 }
 .book-page-content p {
-    margin: 0 0 11px 0;
+    margin: 0 0 12px 0;
     text-align: justify;
+    color: #000000;
+}
+.book-page-content div,
+.book-page-content span,
+.book-page-content li,
+.book-page-content strong,
+.book-page-content b,
+.book-page-content em,
+.book-page-content i {
+    color: #000000;
 }
 .book-sec-heading {
-    color: #6b1d1d;
-    border-bottom: 2px solid #8b5a2b;
+    color: #000000;
+    border-bottom: 2px solid #b8ad96;
     padding-bottom: 6px;
     margin: 0 0 14px 0;
     font-size: 20px;
@@ -71,27 +83,28 @@
     clear: both;
 }
 h3.book-sec-heading {
-    color: #4a2508;
+    color: #000000;
     font-size: 18px;
-    border-bottom: 1.5px dashed #8b5a2b;
+    border-bottom: 1.5px dashed #b8ad96;
 }
 .book-subhead {
-    color: #5c1919;
+    color: #000000;
+    font-weight: bold;
     margin-top: 12px !important;
 }
 .book-page-link {
-    color: #8b0000;
+    color: #7a0000 !important;
     font-weight: bold;
     text-decoration: underline;
     cursor: pointer;
     padding: 1px 5px;
     border-radius: 4px;
-    background: rgba(212, 175, 55, 0.22);
+    background: rgba(212, 175, 55, 0.18);
     transition: all 0.15s;
 }
 .book-page-link:hover {
-    color: #fff;
-    background: #8b0000;
+    color: #ffffff !important;
+    background: #7a0000;
 }
 
 /* Пункт 4: Картинки уменьшены в 2 раза, строго слева, текст обтекает справа */
@@ -110,10 +123,10 @@ h3.book-sec-heading {
     width: auto;
     height: auto;
     border-radius: 8px;
-    border: 2px solid #8b5a2b;
-    box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+    border: 2px solid #b8ad96;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
     object-fit: contain;
-    background: #faecd2;
+    background: #fcfbf7;
 }
 .book-illust-inline {
     float: left;
@@ -121,7 +134,7 @@ h3.book-sec-heading {
     max-height: 95px;
     margin: 4px 14px 8px 0;
     border-radius: 6px;
-    border: 1px solid #8b5a2b;
+    border: 1px solid #b8ad96;
 }
 
 /* Таблицы-картинки (Приложения №2) оставляем читаемыми */
@@ -137,8 +150,8 @@ h3.book-sec-heading {
     max-width: 100%;
     height: auto;
     border-radius: 6px;
-    border: 1.5px solid #8b5a2b;
-    box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+    border: 1.5px solid #b8ad96;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
 }
 
 .book-table-wrap {
@@ -149,22 +162,24 @@ h3.book-sec-heading {
 .book-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 14.5px;
-    background: rgba(255, 250, 240, 0.75);
+    font-size: 15px;
+    background: #fcfbf7;
+    color: #000000;
 }
 .book-table th, .book-table td {
-    border: 1px solid #9c7344;
-    padding: 6px 9px;
+    border: 1px solid #c9bfa9;
+    padding: 7px 10px;
     text-align: left;
     vertical-align: top;
+    color: #000000;
 }
 .book-table th {
-    background: #4a2c14;
-    color: #ffd700;
+    background: #e6dfd0;
+    color: #000000;
     font-weight: bold;
 }
 .book-table tr:nth-child(even) td {
-    background: rgba(235, 215, 180, 0.45);
+    background: #f2ede2;
 }
 
 /* Пункт 2: Все кнопки внизу, компактные и короткие */
@@ -237,7 +252,7 @@ h3.book-sec-heading {
     border: 1.5px solid #d4af37;
     border-radius: 5px;
     background: #fffdf7;
-    color: #2b180a;
+    color: #000000;
     font-family: 'Georgia', serif;
     font-weight: bold;
     font-size: 13px;
@@ -267,7 +282,7 @@ h3.book-sec-heading {
     color: #f4e8d1;
     display: flex;
     flex-direction: column;
-    box-shadow: 0 18px 55px rgba(0,0,0,0.95);
+    box-shadow: 0 18px 55px rgba(0, 0, 0, 0.95);
 }
 .toc-header {
     padding: 12px 18px;
@@ -368,7 +383,7 @@ h3.book-sec-heading {
     width: 90%;
     text-align: center;
     color: #f4e8d1;
-    box-shadow: 0 14px 40px rgba(0,0,0,0.95);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.95);
 }
 .bookmark-prompt-box h3 {
     color: #ffd700;
