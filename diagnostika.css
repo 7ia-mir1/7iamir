@@ -149,9 +149,20 @@
     margin-bottom: 12px;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
 }
-.diag-report-level.green { border-left-color: #2e7d32; background: #f3fbf4; }
-.diag-report-level.red { border-left-color: #c62828; background: #fff5f5; }
-.diag-report-level.yellow { border-left-color: #ef6c00; background: #fffaf0; }
+.diag-report-level.red {
+    background: #fde2e2 !important;
+    border-left: 5px solid #c62828;
+}
+
+.diag-report-level.yellow {
+    background: #fef3c7 !important;
+    border-left: 5px solid #d97706;
+}
+
+.diag-report-level.green {
+    background: #dcfce7 !important;
+    border-left: 5px solid #2e7d32;
+}
 .diag-report-level h4 {
     margin: 0 0 6px 0;
     font-size: 17px;
