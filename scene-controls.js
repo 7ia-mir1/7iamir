@@ -538,5 +538,4 @@
         setInterval(pollChatUnread, 4000);
     });
 })();
-```[cite: 48]
 console.log('[GSC] scene-controls loaded');
