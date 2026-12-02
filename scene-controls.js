@@ -293,7 +293,6 @@
         } catch (e) {}
     }
 
-
     // === СВОБОДНОЕ ПЕРЕМЕЩЕНИЕ ВСЕХ УМЕНЬШЕННЫХ (НЕ ВО ВЕСЬ ЭКРАН) ОКОН ПО ЭКРАНУ ===
     const DRAGGABLE_WINDOWS = [
         '.modal.active',
@@ -319,13 +318,11 @@
             const win = e.target.closest(DRAGGABLE_WINDOWS);
             if (!win) return;
 
-            // Не перетаскиваем, если окно развёрнуто на весь экран
             if (document.fullscreenElement) return;
             const rect = win.getBoundingClientRect();
             const isFullScreen = rect.width >= window.innerWidth - 16 && rect.height >= window.innerHeight - 16;
             if (isFullScreen) return;
 
-            // Разрешаем тянуть за шапку окна, верхнюю область (до 64px) или за любое место мини-плеера
             const isBgBar = win.id === 'gornitsaBgMusicBar';
             const inHeader = Boolean(e.target.closest(
                 '.lib-catalog-header, .toc-header, .shop-header, .diag-header, h2, h3'
@@ -335,7 +332,6 @@
 
             const zoomVal = parseFloat(getComputedStyle(win).zoom) || 1;
 
-            // Фиксируем текущую позицию окна в координатах экрана
             win.style.position = 'fixed';
             win.style.margin = '0';
             win.style.transform = 'none';
@@ -389,7 +385,6 @@
         document.addEventListener('pointercancel', endDrag);
         window.addEventListener('blur', endDrag);
     }
-
 
     // === УВЕЛИЧЕНИЕ / УМЕНЬШЕНИЕ ЛЮБОЙ КАРТИНКИ НА САЙТЕ ПРЯМО НА МЕСТЕ (ВАРИАНТ 2) ===
     function initInlineImageZoom() {
@@ -515,10 +510,19 @@
 
     document.addEventListener('DOMContentLoaded', async () => {
         injectStyles();
+        initInlineImageZoom();
+
+        // Если страница открыта внутри рамки (iframe чатов) или это админка —
+        // правую полоску не рисуем, оставляем только изменение размера картинок.
+        const isEmbedded = (window.self !== window.top);
+        const isAdminPage = /admin\.html/i.test(window.location.pathname || '');
+        if (isEmbedded || isAdminPage) {
+            return;
+        }
+
         buildRightStrip();
         applyZoom();
         initUniversalWindowDragging();
-        initInlineImageZoom();
 
         if (window.GornitsaAuth && window.GornitsaAuth.ready) {
             try {
@@ -534,3 +538,4 @@
         setInterval(pollChatUnread, 4000);
     });
 })();
+```[cite: 48]
