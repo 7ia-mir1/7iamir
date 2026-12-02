@@ -210,8 +210,8 @@
             <div class="diag-step-box">
                 <h4 style="margin-top:0;">${titleText}</h4>
                 <div class="diag-row">
-                    <label>Выберите пол:</label>
-                    <select class="diag-select" data-field="${personKey}.gender" ${personKey === 'p1' ? 'disabled' : ''}>
+                    <label>Пол:</label>
+                    <select class="diag-select" data-field="${personKey}.gender" disabled>
                         <option value="">— выберите —</option>
                         <option value="M" ${p.gender === 'M' ? 'selected' : ''}>Мужчина</option>
                         <option value="W" ${p.gender === 'W' ? 'selected' : ''}>Женщина</option>
