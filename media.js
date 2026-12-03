@@ -1022,6 +1022,7 @@
                             ⚙ ${this.bgSettingsOpen ? '▲' : '▼'}
                         </button>
                         <button id="bgExpandModalBtn" title="Развернуть полное окно плеера и добавления" style="background:#2e5cb8; color:#fff; border:1px solid #ffd700; border-radius:6px; padding:4px 8px; cursor:pointer; font-size:12px;">❐</button>
+                        <button id="bgMediaHelpBtn" title="Справка: откуда брать ссылки и файлы, способы скачивания и ограничения" style="background:linear-gradient(to bottom, #ffd700, #d4af37); color:#000000; border:1.5px solid #fffdf7; width:26px; height:26px; border-radius:50%; cursor:pointer; font-family:Arial,sans-serif; font-size:14px; font-weight:bold; display:inline-flex; align-items:center; justify-content:center;">?</button>
                         <button id="bgStopBtn" title="Выключить" style="background:#8b0000; color:#fff; border:1px solid #ffd700; border-radius:6px; padding:4px 8px; cursor:pointer; font-size:12px; font-weight:bold;">✖</button>
                     </div>
                 </div>
@@ -1076,6 +1077,7 @@
                 this.stopBackgroundMusic();
                 this.openPlayerModal(cat, idx, 'my');
             };
+            document.getElementById('bgMediaHelpBtn').onclick = () => this.openMediaHelpModal();
             document.getElementById('bgStopBtn').onclick = () => this.stopBackgroundMusic();
 
             const sortBtn = document.getElementById('bgSortAlphaBtn');
@@ -1425,6 +1427,9 @@
                         <button id="modalFullscreenToggleBtn" title="Развернуть видео на весь экран" style="background:linear-gradient(to bottom, #2e5cb8, #1b3875); color:#fff; border:1.5px solid #ffd700; padding:6px 13px; border-radius:7px; cursor:pointer; font-family:'Georgia',serif; font-size:13px; font-weight:bold;">
                             ⛶ На весь экран
                         </button>
+                        <button id="modalMediaHelpBtn" title="Справка: откуда брать ссылки и файлы, способы скачивания и ограничения" style="background:linear-gradient(to bottom, #ffd700, #d4af37); color:#000000; border:2px solid #fffdf7; width:34px; height:34px; border-radius:50%; cursor:pointer; font-family:Arial,sans-serif; font-size:18px; font-weight:bold; display:inline-flex; align-items:center; justify-content:center; box-shadow:0 0 10px rgba(255,215,0,0.55);">
+                            ?
+                        </button>
                         <button id="closeMediaModalBtn" title="Закрыть окно плеера" style="background:linear-gradient(to bottom, #8b0000, #500000); color:#fff; border:1.5px solid #ffd700; padding:6px 16px; border-radius:7px; cursor:pointer; font-family:'Georgia',serif; font-size:13.5px; font-weight:bold;">
                             ✖ Закрыть
                         </button>
@@ -1532,6 +1537,10 @@
                 }
                 this.syncFromApi();
                 this.renderModalPlaylistOnly();
+            };
+
+            document.getElementById('modalMediaHelpBtn').onclick = () => {
+                this.openMediaHelpModal();
             };
 
             document.getElementById('closeMediaModalBtn').onclick = () => {
@@ -2081,6 +2090,126 @@
                 row.appendChild(actionsLine);
                 itemsBox.appendChild(row);
             });
+        },
+
+        openMediaHelpModal: function () {
+            let existing = document.getElementById('gornitsaMediaHelpModal');
+            if (existing) existing.remove();
+
+            const overlay = document.createElement('div');
+            overlay.id = 'gornitsaMediaHelpModal';
+            overlay.style.cssText = `
+                position: fixed; inset: 0; z-index: 11500;
+                background: rgba(10, 5, 2, 0.85);
+                display: flex; align-items: center; justify-content: center;
+                padding: 14px; font-family: 'Georgia', serif;
+                backdrop-filter: blur(3px);
+            `;
+
+            const box = document.createElement('div');
+            box.style.cssText = `
+                width: min(860px, 96vw); max-height: 90vh;
+                background: #f6f3ea; color: #000000;
+                border: 4px solid #6e4726; outline: 2px solid #d4af37;
+                border-radius: 14px;
+                display: flex; flex-direction: column; overflow: hidden;
+                box-shadow: 0 22px 65px rgba(0, 0, 0, 0.95);
+            `;
+
+            box.innerHTML = `
+                <div style="padding:12px 20px; background:linear-gradient(to bottom, #422611, #241307); border-bottom:2px solid #d4af37; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-shrink:0;">
+                    <div style="font-size:18px; font-weight:bold; color:#ffd700;">
+                        ❓ Справка: ресурсы, способы скачивания и ограничения
+                    </div>
+                    <button type="button" id="closeMediaHelpTopBtn" title="Закрыть справку"
+                        style="background:linear-gradient(to bottom, #8b0000, #500000); color:#ffffff; border:1.5px solid #ffd700; border-radius:7px; padding:5px 13px; cursor:pointer; font-family:'Georgia',serif; font-size:13.5px; font-weight:bold;">
+                        ✖ Закрыть
+                    </button>
+                </div>
+
+                <div style="padding:18px 24px; overflow-y:auto; flex:1; line-height:1.6; font-size:15px; color:#000000;">
+                    <div style="background:#ebe6d9; border-left:4px solid #6e4726; padding:10px 14px; border-radius:6px; margin-bottom:16px;">
+                        <b>Коротко о главном:</b> в плеере есть два раздела — <b>«🎵 Мой список»</b> (ваш личный плейлист) и <b>«📂 Общая папка (для всех)»</b>, где все записи разложены по алфавиту (<b>А → Я</b>) в трёх папках: <b>📻 Музыка</b>, <b>🐈 Песни</b> и <b>🪞 Клипы</b>.
+                    </div>
+
+                    <h3 style="margin:0 0 8px 0; font-size:17px; color:#000000; border-bottom:2px solid #b8ad96; padding-bottom:4px;">
+                        1. Что и откуда можно брать (Ресурсы для ссылок и файлов)
+                    </h3>
+                    <ul style="margin:0 0 16px 0; padding-left:22px;">
+                        <li style="margin-bottom:6px;"><b>YouTube (<code>youtube.com</code>, <code>youtu.be</code>, <code>shorts</code>):</b> музыкальные композиции, песни, видеоклипы, концерты и плейлисты. Копируйте обычную ссылку из адресной строки браузера.</li>
+                        <li style="margin-bottom:6px;"><b>ВК Видео (<code>vk.com/video...</code>, <code>vkvideo.ru</code>, <code>vk.com/clip...</code>):</b> клипы и песни из открытых видеозаписей ВКонтакте.</li>
+                        <li style="margin-bottom:6px;"><b>Rutube (<code>rutube.ru/video/...</code>, <code>shorts</code>):</b> видеоклипы, песни и концерты с Rutube.</li>
+                        <li style="margin-bottom:6px;"><b>Google Диск (<code>drive.google.com/file/d/...</code>):</b> ваши аудио- или видеофайлы на Google Диске (в настройках файла должен быть включён доступ <i>«Все, у кого есть ссылка»</i>).</li>
+                        <li style="margin-bottom:6px;"><b>Открытые медиа-архивы и сайты (<code>Archive.org</code>, <code>Pexels.com</code> и др.):</b> любые прямые ссылки, заканчивающиеся на <code>.mp3</code>, <code>.wav</code>, <code>.ogg</code>, <code>.m4a</code> (аудио) или <code>.mp4</code>, <code>.webm</code> (видео).</li>
+                        <li style="margin-bottom:6px;"><b>Файлы с вашего компьютера (ПК / ноутбука):</b> готовые аудиофайлы (<code>.mp3</code>, <code>.wav</code>, <code>.ogg</code>, <code>.m4a</code>, <code>.flac</code>) и видеофайлы (<code>.mp4</code>, <code>.webm</code>).</li>
+                    </ul>
+
+                    <h3 style="margin:0 0 8px 0; font-size:17px; color:#000000; border-bottom:2px solid #b8ad96; padding-bottom:4px;">
+                        2. Способы добавления и скачивания — как это сделать
+                    </h3>
+                    <ol style="margin:0 0 16px 0; padding-left:22px;">
+                        <li style="margin-bottom:8px;">
+                            <b>Добавить ссылку с сайта (для себя или для всех):</b><br>
+                            • Откройте нужный ролик или мелодию на YouTube, ВК Видео, Rutube или другом сайте и скопируйте ссылку из адресной строки (<code>Ctrl + C</code>).<br>
+                            • В окне плеера на вкладке <b>«🎵 Мой список»</b> вставьте ссылку в поле <b>«Вставьте ссылку...»</b> (<code>Ctrl + V</code>) и впишите понятное название (чтобы легко находить по алфавиту).<br>
+                            • Выберите режим: <b>«🌐 Себе и в Общую папку»</b> (попадёт и к вам, и в Общую папку для всех) или <b>«🔒 Только себе»</b> (останется только у вас).<br>
+                            • Нажмите <b>«✅ Добавить ссылку»</b>.
+                        </li>
+                        <li style="margin-bottom:8px;">
+                            <b>Взять готовую запись из Общей папки себе в плейлист:</b><br>
+                            • Откройте вкладку <b>«📂 Общая папка (для всех)»</b> и выберите нужный раздел: <b>📻 Музыка</b>, <b>🐈 Песни</b> или <b>🪞 Клипы</b>.<br>
+                            • Найдите запись по алфавиту (<b>А → Я</b>), через строку поиска или кнопки букв (<code>А-Ж</code>, <code>З-О</code>, <code>П-Ф</code>, <code>Х-Я</code>, <code>A-Z</code>).<br>
+                            • Нажмите <b>«▶ Слушать»</b> для проверки или <b>«⬇ Скачать себе»</b>, чтобы добавить запись в свой постоянный список.
+                        </li>
+                        <li style="margin-bottom:8px;">
+                            <b>Скачать файл или ссылку на свой компьютер:</b><br>
+                            • Кнопка <b>«🔗 Ссылка»</b> — копирует интернет-адрес в буфер обмена.<br>
+                            • Кнопка <b>«💾 Скачать»</b> — если это прямой файл (<code>.mp3</code> / <code>.mp4</code>), он сразу скачается на ваш компьютер; если это ссылка на YouTube / ВК / Rutube, сохранится готовый текстовый файл <code>.txt</code> с названием и ссылкой.
+                        </li>
+                        <li style="margin-bottom:6px;">
+                            <b>Загрузить свой файл с компьютера:</b><br>
+                            • Нажмите <b>«📂 Файл с ПК (только себе)»</b> и выберите аудио или видео на диске. Файл сохранится в памяти вашего браузера и будет доступен только вам.
+                        </li>
+                    </ol>
+
+                    <h3 style="margin:0 0 8px 0; font-size:17px; color:#000000; border-bottom:2px solid #b8ad96; padding-bottom:4px;">
+                        3. Ограничения и важные правила
+                    </h3>
+                    <ul style="margin:0; padding-left:22px;">
+                        <li style="margin-bottom:6px;"><b>Локальные пути с диска (<code>C:\...</code>) не вставляются в поле ссылок:</b> браузер запрещает сайтам открывать файлы по пути на диске. Для файлов с компьютера используйте только кнопку <b>«📂 Файл с ПК (только себе)»</b>.</li>
+                        <li style="margin-bottom:6px;"><b>Запрет автора ролика:</b> если автор на YouTube, ВК Видео или Rutube запретил показ видео на сторонних сайтах или закрыл доступ (<i>«Видео недоступно»</i>), встроенный плеер его не запустит — выберите другой ролик с этой же композицией.</li>
+                        <li style="margin-bottom:6px;"><b>Закрытые страницы соцсетей и стримингов:</b> ссылки на закрытые группы ВК, Яндекс.Музыку или Spotify без прямого потока <code>.mp3</code> / <code>.mp4</code> сохранятся в списке как ссылка, но встроенный плеер не сможет проиграть саму страницу.</li>
+                        <li style="margin-bottom:6px;"><b>Технические лимиты:</b> ссылка должна начинаться с <code>http://</code> или <code>https://</code> (до 2048 символов), название — до 500 символов. В Общую папку можно добавлять до 20 ссылок за 10 минут; одинаковые ссылки в одном разделе Общей папки не дублируются.</li>
+                        <li style="margin-bottom:6px;"><b>Где хранятся файлы с ПК:</b> загруженные с компьютера <code>.mp3</code> и <code>.mp4</code> хранятся локально в памяти вашего текущего браузера (на сервер не отправляются и другим участникам не видны).</li>
+                        <li><b>Просмотр внутри окна:</b> переход на внешние сайты из плеера отключён для удобства — все ролики проигрываются внутри окна Горницы (развернуть можно кнопкой <b>«⛶ На весь экран»</b>).</li>
+                    </ul>
+                </div>
+
+                <div style="padding:10px 20px; background:#ebe6d9; border-top:1px solid #c9bfa9; display:flex; justify-content:flex-end; flex-shrink:0;">
+                    <button type="button" id="closeMediaHelpBottomBtn"
+                        style="background:linear-gradient(to bottom, #7a5230, #4a301a); color:#ffd700; border:1.5px solid #d4af37; border-radius:7px; padding:7px 20px; cursor:pointer; font-family:'Georgia',serif; font-size:14px; font-weight:bold;">
+                        ✅ Понятно, закрыть справку
+                    </button>
+                </div>
+            `;
+
+            overlay.appendChild(box);
+            document.body.appendChild(overlay);
+
+            const closeHelp = () => {
+                document.removeEventListener('keydown', onEsc);
+                overlay.remove();
+            };
+            const onEsc = (e) => {
+                if (e.key === 'Escape') closeHelp();
+            };
+
+            document.getElementById('closeMediaHelpTopBtn').onclick = closeHelp;
+            document.getElementById('closeMediaHelpBottomBtn').onclick = closeHelp;
+            overlay.addEventListener('click', (e) => {
+                if (e.target === overlay) closeHelp();
+            });
+            document.addEventListener('keydown', onEsc);
         },
 
         renderModalContent: function () {
