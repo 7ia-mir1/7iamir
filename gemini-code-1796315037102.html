@@ -1,9 +1,9 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Вход — Сказочная Горница</title>
+    <title>Вход и Регистрация — Сказочная Горница</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -25,7 +25,29 @@
             box-shadow: inset 0 0 30px rgba(212, 175, 55, .12), 0 18px 50px #000b;
         }
         h1 { margin: 0 0 8px; color: #ffe599; text-align: center; font-size: 26px; }
-        .subtitle { margin: 0 0 22px; color: #dbc69c; text-align: center; }
+        .subtitle { margin: 0 0 18px; color: #dbc69c; text-align: center; }
+        .auth-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 18px;
+        }
+        .auth-tab {
+            min-height: 40px;
+            padding: 8px 10px;
+            color: #dbc69c;
+            background: rgba(20, 10, 4, 0.55);
+            border: 1px solid #8b6226;
+            border-radius: 8px;
+            font: bold 15px Georgia, serif;
+            cursor: pointer;
+        }
+        .auth-tab.active {
+            color: #ffe599;
+            background: linear-gradient(#7a4b1e, #47280f);
+            border-color: #ffd700;
+            box-shadow: 0 0 10px rgba(255, 215, 0, 0.25);
+        }
         label { display: block; margin: 14px 0 6px; color: #f3d58b; font-weight: bold; }
         input {
             width: 100%;
@@ -50,12 +72,13 @@
         button:hover:not(:disabled) { filter: brightness(1.15); }
         button:disabled { opacity: .58; cursor: not-allowed; }
         .primary { width: 100%; margin-top: 20px; color: #ffe599; }
-        .links { display: flex; justify-content: space-between; gap: 12px; margin-top: 16px; }
+        .secondary { width: 100%; margin-top: 10px; background: rgba(30, 16, 7, 0.7); color: #dbc69c; }
+        .links { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; }
         a { color: #ffe599; }
-        .message { min-height: 22px; margin: 12px 0 0; color: #ffe599; line-height: 1.4; }
+        .message { min-height: 22px; margin: 12px 0 0; color: #ffe599; line-height: 1.4; text-align: center; }
         .recovery { margin-top: 20px; padding-top: 16px; border-top: 1px solid #9a702c; }
         .recovery[hidden], form[hidden] { display: none; }
-        .registration-note { margin: 14px 0 0; color: #cbb98f; text-align: center; font-size: 13px; }
+        .hint { margin: 10px 0 0; color: #cbb98f; text-align: center; font-size: 13px; line-height: 1.4; }
         @media (max-width: 480px) { .login-card { padding: 22px 18px; } }
     </style>
     <link rel="stylesheet" href="responsive.css">
@@ -63,7 +86,12 @@
 <body>
     <main class="login-card">
         <h1>Сказочная Горница</h1>
-        <p class="subtitle">Войдите, чтобы продолжить</p>
+        <p class="subtitle">Войдите или зарегистрируйтесь, чтобы продолжить</p>
+
+        <div class="auth-tabs">
+            <button type="button" class="auth-tab active" id="tabLoginBtn">Вход</button>
+            <button type="button" class="auth-tab" id="tabRegisterBtn">Регистрация</button>
+        </div>
 
         <form id="loginForm">
             <label for="loginEmail">Электронная почта</label>
@@ -73,9 +101,26 @@
             <button class="primary" type="submit">Войти</button>
             <div class="links">
                 <a href="#" id="forgotLink">Забыли пароль?</a>
-                <button id="registerButton" type="button" disabled title="Регистрация будет доступна позже">Регистрация</button>
+                <a href="#" id="switchToRegisterLink">Создать аккаунт</a>
             </div>
-            <p class="registration-note">Регистрация будет доступна позже</p>
+        </form>
+
+        <form id="registerForm" hidden>
+            <label for="registerEmail">Электронная почта</label>
+            <input id="registerEmail" type="email" autocomplete="email" maxlength="254" required>
+            <label for="registerPassword">Пароль (не менее 8 символов)</label>
+            <input id="registerPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
+            <label for="registerPasswordConfirm">Повторите пароль</label>
+            <input id="registerPasswordConfirm" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
+            <button class="primary" type="submit">Отправить код на почту</button>
+            <p class="hint">На вашу почту придёт 6-значный код подтверждения. После подтверждения вам присвоится личный ID и начислится 800 монет.</p>
+        </form>
+
+        <form id="registerVerifyForm" hidden>
+            <label for="registerCode">Код подтверждения из письма (6 цифр)</label>
+            <input id="registerCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+            <button class="primary" type="submit">Подтвердить почту и войти</button>
+            <button class="secondary" type="button" id="registerBackBtn">Изменить почту или отправить код снова</button>
         </form>
 
         <section class="recovery" id="recoveryPanel" hidden>
@@ -92,14 +137,22 @@
                 <button class="primary" type="submit">Сохранить новый пароль</button>
             </form>
         </section>
+
         <p class="message" id="loginMessage" role="status" aria-live="polite"></p>
     </main>
 
     <script>
         const messageElement = document.getElementById("loginMessage");
+        const loginForm = document.getElementById("loginForm");
+        const registerForm = document.getElementById("registerForm");
+        const registerVerifyForm = document.getElementById("registerVerifyForm");
+        const tabLoginBtn = document.getElementById("tabLoginBtn");
+        const tabRegisterBtn = document.getElementById("tabRegisterBtn");
         const recoveryPanel = document.getElementById("recoveryPanel");
         const recoveryEmail = document.getElementById("recoveryEmail");
         const resetPasswordForm = document.getElementById("resetPasswordForm");
+        let pendingRegisterEmail = "";
+
         function setMessage(message, isError) {
             messageElement.textContent = message;
             messageElement.style.color = isError ? "#ffb6a8" : "#ffe599";
@@ -108,6 +161,30 @@
         function destinationForRole(role) {
             return role === "admin" ? "/admin.html" : "/index.html";
         }
+
+        function switchMode(mode) {
+            const isRegister = mode === "register";
+            loginForm.hidden = isRegister;
+            registerForm.hidden = !isRegister;
+            registerVerifyForm.hidden = true;
+            recoveryPanel.hidden = true;
+            tabLoginBtn.classList.toggle("active", !isRegister);
+            tabRegisterBtn.classList.toggle("active", isRegister);
+            setMessage("", false);
+        }
+
+        tabLoginBtn.addEventListener("click", () => switchMode("login"));
+        tabRegisterBtn.addEventListener("click", () => switchMode("register"));
+        document.getElementById("switchToRegisterLink").addEventListener("click", event => {
+            event.preventDefault();
+            switchMode("register");
+            document.getElementById("registerEmail").focus();
+        });
+        document.getElementById("registerBackBtn").addEventListener("click", () => {
+            registerVerifyForm.hidden = true;
+            registerForm.hidden = false;
+            setMessage("", false);
+        });
 
         async function authRequest(path, body) {
             const response = await fetch(path, {
@@ -121,7 +198,15 @@
             return result;
         }
 
-        document.getElementById("loginForm").addEventListener("submit", async event => {
+        function finishAuth(user) {
+            localStorage.setItem("GORNITSA_USER_ID", user.id);
+            sessionStorage.setItem("7ia_my_id", user.id);
+            localStorage.removeItem("GORNITSA_ADMIN_MODE");
+            sessionStorage.removeItem("GORNITSA_ADMIN_MODE");
+            location.replace(destinationForRole(user.role));
+        }
+
+        loginForm.addEventListener("submit", async event => {
             event.preventDefault();
             const button = event.currentTarget.querySelector("button[type=submit]");
             button.disabled = true;
@@ -130,11 +215,51 @@
                     email: document.getElementById("loginEmail").value,
                     password: document.getElementById("loginPassword").value,
                 });
-                localStorage.setItem("GORNITSA_USER_ID", result.user.id);
-                sessionStorage.setItem("7ia_my_id", result.user.id);
-                localStorage.removeItem("GORNITSA_ADMIN_MODE");
-                sessionStorage.removeItem("GORNITSA_ADMIN_MODE");
-                location.replace(destinationForRole(result.user.role));
+                finishAuth(result.user);
+            } catch (error) {
+                setMessage(error.message, true);
+                button.disabled = false;
+            }
+        });
+
+        registerForm.addEventListener("submit", async event => {
+            event.preventDefault();
+            const email = document.getElementById("registerEmail").value.trim();
+            const password = document.getElementById("registerPassword").value;
+            const confirm = document.getElementById("registerPasswordConfirm").value;
+
+            if (password !== confirm) {
+                setMessage("Пароли не совпадают. Проверьте ввод.", true);
+                return;
+            }
+
+            const button = event.currentTarget.querySelector("button[type=submit]");
+            button.disabled = true;
+            try {
+                const result = await authRequest("/api/auth/register", { email, password });
+                pendingRegisterEmail = email;
+                setMessage(result.message || "Код подтверждения отправлен на вашу почту.", false);
+                registerForm.hidden = true;
+                registerVerifyForm.hidden = false;
+                document.getElementById("registerCode").value = "";
+                document.getElementById("registerCode").focus();
+            } catch (error) {
+                setMessage(error.message, true);
+            } finally {
+                button.disabled = false;
+            }
+        });
+
+        registerVerifyForm.addEventListener("submit", async event => {
+            event.preventDefault();
+            const button = event.currentTarget.querySelector("button[type=submit]");
+            button.disabled = true;
+            try {
+                const result = await authRequest("/api/auth/register", {
+                    email: pendingRegisterEmail || document.getElementById("registerEmail").value.trim(),
+                    code: document.getElementById("registerCode").value.trim(),
+                });
+                finishAuth(result.user);
             } catch (error) {
                 setMessage(error.message, true);
                 button.disabled = false;
@@ -144,7 +269,7 @@
         document.getElementById("forgotLink").addEventListener("click", event => {
             event.preventDefault();
             recoveryPanel.hidden = false;
-            document.getElementById("resetPasswordForm").hidden = true;
+            resetPasswordForm.hidden = true;
             recoveryEmail.value = document.getElementById("loginEmail").value;
             recoveryEmail.focus();
         });

@@ -279,6 +279,22 @@ async function sendRecoveryEmail(env, email, code) {
   });
   return response.ok;
 }
+async function sendRegistrationCodeEmail(env, email, code) {
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      "authorization": `Bearer ${env.RESEND_API_KEY}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      from: env.RESEND_FROM_EMAIL,
+      to: [email],
+      subject: "Код подтверждения регистрации — Сказочная Горница",
+      text: `Здравствуйте!\n\nВаш код подтверждения регистрации: ${code}.\nОн действует 10 минут.`,
+    }),
+  });
+  return response.ok;
+}
 async function sendChatNotificationEmail(env, email, senderId, channel, text) {
   if (!env.RESEND_API_KEY || !env.RESEND_FROM_EMAIL || !email) return;
 
@@ -306,9 +322,6 @@ async function sendChatNotificationEmail(env, email, senderId, channel, text) {
   });
 }
 async function handleAuth(request, env, pathname) {
-  if (pathname === "/api/auth/register") {
-    return errorResponse("Регистрация не поддерживается.", 405);
-  }
   await ensureSeedAccounts(env);
 
   if (pathname === "/api/auth/me") {
@@ -323,6 +336,154 @@ async function handleAuth(request, env, pathname) {
   if (!isSameOriginRequest(request)) return errorResponse("Запрос с другого источника запрещён.", 403);
   const body = await readJson(request);
   if (!body) return errorResponse("Ожидается JSON-объект.");
+
+  if (pathname === "/api/auth/register") {
+    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const code = typeof body.code === "string" ? body.code.trim() : "";
+    const password = typeof body.password === "string" ? body.password : "";
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+      return errorResponse("Введите корректный адрес электронной почты.");
+    }
+
+    await env.DB.prepare(
+      `CREATE TABLE IF NOT EXISTS pending_registrations (
+        email TEXT PRIMARY KEY,
+        password_hash TEXT NOT NULL,
+        code_hash TEXT NOT NULL,
+        expires_at INTEGER NOT NULL,
+        requested_at INTEGER NOT NULL,
+        attempts INTEGER NOT NULL DEFAULT 0
+      )`,
+    ).run();
+
+    const now = Math.floor(Date.now() / 1000);
+
+    if (code) {
+      if (!/^\d{6}$/.test(code)) {
+        return errorResponse("Введите шестизначный код из письма.");
+      }
+
+      const pending = await env.DB.prepare(
+        "SELECT password_hash, code_hash, expires_at, attempts FROM pending_registrations WHERE email = ?",
+      ).bind(email).first();
+
+      if (!pending || pending.expires_at <= now || pending.attempts >= 5) {
+        return errorResponse("Код недействителен или срок его действия истёк. Запросите код заново.", 400);
+      }
+
+      await env.DB.prepare(
+        "UPDATE pending_registrations SET attempts = attempts + 1 WHERE email = ?",
+      ).bind(email).run();
+
+      if (!await verifyPassword(code, pending.code_hash)) {
+        return errorResponse("Неверный код подтверждения.", 400);
+      }
+
+      const consumed = await env.DB.prepare(
+        "DELETE FROM pending_registrations WHERE email = ? AND code_hash = ? AND expires_at > ?",
+      ).bind(email, pending.code_hash, now).run();
+      if (!consumed.meta.changes) {
+        return errorResponse("Код уже использован или истёк.", 400);
+      }
+
+      const existing = await env.DB.prepare(
+        "SELECT id FROM users WHERE email = ?",
+      ).bind(email).first();
+      if (existing) {
+        return errorResponse("Пользователь с такой почтой уже зарегистрирован.", 409);
+      }
+
+      let newUserId = "";
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        const maxRow = await env.DB.prepare(
+          "SELECT MAX(CAST(id AS INTEGER)) AS max_id FROM users",
+        ).first();
+        const nextNum = Math.max(1003, Number(maxRow?.max_id || 1003)) + 1;
+        newUserId = String(nextNum);
+        try {
+          await env.DB.prepare(
+            `INSERT INTO users (id, email, password_hash, role, coins, updated_at)
+             VALUES (?, ?, ?, 'user', 800, ?)`,
+          ).bind(newUserId, email, pending.password_hash, now).run();
+          break;
+        } catch (insertErr) {
+          if (attempt === 2) throw insertErr;
+        }
+      }
+
+      const token = newSessionToken();
+      await env.DB.prepare("DELETE FROM auth_sessions WHERE expires_at <= ?").bind(now).run();
+      await env.DB.prepare(
+        "INSERT INTO auth_sessions (session_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)",
+      ).bind(
+        await digestBase64(token),
+        newUserId,
+        now + SESSION_TTL_SECONDS,
+        now,
+      ).run();
+
+      return authJsonResponse(
+        { user: { id: newUserId, email, role: "user" } },
+        201,
+        { "set-cookie": sessionCookie(token, SESSION_TTL_SECONDS) },
+      );
+    }
+
+    if (!env.RESEND_API_KEY || !env.RESEND_FROM_EMAIL) {
+      return errorResponse("Регистрация временно недоступна: не настроен почтовый сервис.", 503);
+    }
+    if (password.length < 8 || password.length > 128) {
+      return errorResponse("Пароль должен быть не короче 8 символов.");
+    }
+
+    const existing = await env.DB.prepare(
+      "SELECT id FROM users WHERE email = ?",
+    ).bind(email).first();
+    if (existing) {
+      return errorResponse("Пользователь с такой почтой уже зарегистрирован.", 409);
+    }
+
+    const previous = await env.DB.prepare(
+      "SELECT requested_at FROM pending_registrations WHERE email = ?",
+    ).bind(email).first();
+    if (previous && previous.requested_at > now - RESET_CODE_COOLDOWN_SECONDS) {
+      return errorResponse("Код уже отправлен. Подождите минуту перед повторной отправкой.", 429);
+    }
+
+    const verifyCode = newRecoveryCode();
+    await env.DB.prepare(
+      `INSERT INTO pending_registrations (email, password_hash, code_hash, expires_at, requested_at, attempts)
+       VALUES (?, ?, ?, ?, ?, 0)
+       ON CONFLICT(email) DO UPDATE SET
+         password_hash = excluded.password_hash,
+         code_hash = excluded.code_hash,
+         expires_at = excluded.expires_at,
+         requested_at = excluded.requested_at,
+         attempts = 0`,
+    ).bind(
+      email,
+      await createPasswordHash(password),
+      await createPasswordHash(verifyCode),
+      now + RESET_CODE_TTL_SECONDS,
+      now,
+    ).run();
+
+    try {
+      if (!await sendRegistrationCodeEmail(env, email, verifyCode)) {
+        throw new Error("Почтовый сервис отклонил запрос.");
+      }
+    } catch (error) {
+      await env.DB.prepare("DELETE FROM pending_registrations WHERE email = ?").bind(email).run();
+      console.error("Не удалось отправить письмо подтверждения регистрации.", error);
+      return errorResponse("Не удалось отправить письмо с кодом. Проверьте настройки почты.", 502);
+    }
+
+    return authJsonResponse(
+      { step: "verify", message: "Код подтверждения отправлен на вашу почту. Введите 6 цифр из письма." },
+      202,
+    );
+  }
 
   if (pathname === "/api/auth/login") {
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
