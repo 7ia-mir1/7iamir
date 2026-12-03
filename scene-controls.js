@@ -1,4 +1,4 @@
-/* === АВТОНОМНЫЙ МОДУЛЬ: ПРАВАЯ ПОЛОСКА (МЕДИА + ЧАТЫ С МОРГАНИЕМ + МАСШТАБ КАРТИНОК) === */
+/* === АВТОНОМНЫЙ МОДУЛЬ: ПРАВАЯ ПОЛОСКА (КРОМЕ ПЕРВОЙ КАРТИНКИ) + ПЕРЕМЕЩЕНИЕ ОКОН + МАСШТАБ КАРТИНОК === */
 (function () {
     const STORAGE_ZOOM_KEY = 'GORNITSA_SCENE_ZOOM_V1';
     const MIN_ZOOM = 0.6;
@@ -11,6 +11,24 @@
 
     let myUserId = '';
     const latestTs = { books: 0, private: 0, public: 0 };
+
+    function isIndexPage() {
+        const p = (window.location.pathname || '/').toLowerCase();
+        return p === '/' || p.endsWith('/index.html') || p === 'index.html';
+    }
+
+    function isFirstPictureIzba() {
+        if (!isIndexPage()) return false;
+        const loc = sessionStorage.getItem('GORNITSA_LAST_LOC');
+        return !loc || loc === 'izba';
+    }
+
+    function updateRightStripVisibility() {
+        const strip = document.getElementById('gornitsaRightStrip');
+        if (!strip) return;
+        const hide = isFirstPictureIzba();
+        strip.style.display = hide ? 'none' : 'flex';
+    }
 
     function injectStyles() {
         if (document.getElementById('gornitsaSceneControlsCss')) return;
@@ -89,7 +107,7 @@
             .gsc-btn.gsc-unread-blink {
                 animation: gscGreenBlink 2s infinite !important;
             }
-            /* Масштабирование всех окон сайта через ползунок + / - на правой полоске */
+            /* Масштабирование всех окон сайта через + / - на правой полоске */
             .modal.active,
             .lib-catalog-window,
             .magic-book-window,
@@ -248,6 +266,8 @@
             currentZoom = 1;
             applyZoom();
         };
+
+        updateRightStripVisibility();
     }
 
     async function pollChatUnread() {
@@ -355,7 +375,7 @@
             };
 
             e.preventDefault();
-        });
+        }, true);
 
         document.addEventListener('pointermove', (e) => {
             if (!dragState || e.pointerId !== dragState.pointerId) return;
@@ -386,7 +406,7 @@
         window.addEventListener('blur', endDrag);
     }
 
-    // === УВЕЛИЧЕНИЕ / УМЕНЬШЕНИЕ ЛЮБОЙ КАРТИНКИ НА САЙТЕ ПРЯМО НА МЕСТЕ (ВАРИАНТ 2) ===
+    // === УВЕЛИЧЕНИЕ / УМЕНЬШЕНИЕ ЛЮБОЙ КАРТИНКИ НА САЙТЕ ПРЯМО НА МЕСТЕ ===
     function initInlineImageZoom() {
         let bar = document.getElementById('gscImgZoomBar');
         if (!bar) {
@@ -512,8 +532,7 @@
         injectStyles();
         initInlineImageZoom();
 
-        // Если страница открыта внутри рамки (iframe чатов) или это админка —
-        // правую полоску не рисуем, оставляем только изменение размера картинок.
+        // Внутри iframe (чаты) и в админке правую полоску не рисуем
         const isEmbedded = (window.self !== window.top);
         const isAdminPage = /admin\.html/i.test(window.location.pathname || '');
         if (isEmbedded || isAdminPage) {
@@ -523,6 +542,12 @@
         buildRightStrip();
         applyZoom();
         initUniversalWindowDragging();
+
+        // На главной странице (index.html) следим за сменой локации:
+        // на первой картинке (izba / Горница) полоска скрыта, на всех остальных — видна.
+        if (isIndexPage()) {
+            setInterval(updateRightStripVisibility, 300);
+        }
 
         if (window.GornitsaAuth && window.GornitsaAuth.ready) {
             try {
@@ -538,4 +563,3 @@
         setInterval(pollChatUnread, 4000);
     });
 })();
-console.log('[GSC] scene-controls loaded');
