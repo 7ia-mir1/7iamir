@@ -279,6 +279,11 @@ async function sendRecoveryEmail(env, email, code) {
   });
   return response.ok;
 }
+function newThreeDigitPassword() {
+  const val = crypto.getRandomValues(new Uint32Array(1))[0] % 900 + 100;
+  return String(val);
+}
+
 async function sendRegistrationCodeEmail(env, email, code) {
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -291,6 +296,23 @@ async function sendRegistrationCodeEmail(env, email, code) {
       to: [email],
       subject: "Код подтверждения регистрации — Сказочная Горница",
       text: `Здравствуйте!\n\nВаш код подтверждения регистрации: ${code}.\nОн действует 10 минут.`,
+    }),
+  });
+  return response.ok;
+}
+
+async function sendWelcomeCredentialsEmail(env, email, threeDigitPassword, siteOrigin) {
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      "authorization": `Bearer ${env.RESEND_API_KEY}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      from: env.RESEND_FROM_EMAIL,
+      to: [email],
+      subject: "Ваш вход в Избу и 2 подарка — Сказочная Горница",
+      text: `Здравствуйте!\n\nПочта успешно подтверждена.\nВаш пароль (три цифры): ${threeDigitPassword}\nРекомендуем сменить его на сайте в настройках после входа.\n\nВойти в Избу (вас ждут 2 подарка в ленточке): ${siteOrigin}/index.html?loc=izba&bonus_gifts=1`,
     }),
   });
   return response.ok;
@@ -340,7 +362,8 @@ async function handleAuth(request, env, pathname) {
   if (pathname === "/api/auth/register") {
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     const code = typeof body.code === "string" ? body.code.trim() : "";
-    const password = typeof body.password === "string" ? body.password : "";
+    const rawPassword = typeof body.password === "string" ? body.password : "";
+    const bonusDraft = body.bonus_draft && typeof body.bonus_draft === "object" ? body.bonus_draft : null;
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
       return errorResponse("Введите корректный адрес электронной почты.");
@@ -353,9 +376,16 @@ async function handleAuth(request, env, pathname) {
         code_hash TEXT NOT NULL,
         expires_at INTEGER NOT NULL,
         requested_at INTEGER NOT NULL,
-        attempts INTEGER NOT NULL DEFAULT 0
+        attempts INTEGER NOT NULL DEFAULT 0,
+        bonus_draft_json TEXT NOT NULL DEFAULT '{}'
       )`,
     ).run();
+
+    try {
+      await env.DB.prepare(
+        "ALTER TABLE pending_registrations ADD COLUMN bonus_draft_json TEXT NOT NULL DEFAULT '{}'",
+      ).run();
+    } catch (e) {}
 
     const now = Math.floor(Date.now() / 1000);
 
@@ -365,7 +395,7 @@ async function handleAuth(request, env, pathname) {
       }
 
       const pending = await env.DB.prepare(
-        "SELECT password_hash, code_hash, expires_at, attempts FROM pending_registrations WHERE email = ?",
+        "SELECT password_hash, code_hash, expires_at, attempts, bonus_draft_json FROM pending_registrations WHERE email = ?",
       ).bind(email).first();
 
       if (!pending || pending.expires_at <= now || pending.attempts >= 5) {
@@ -394,6 +424,9 @@ async function handleAuth(request, env, pathname) {
         return errorResponse("Пользователь с такой почтой уже зарегистрирован.", 409);
       }
 
+      const threeDigitPassword = newThreeDigitPassword();
+      const finalPasswordHash = await createPasswordHash(threeDigitPassword);
+
       let newUserId = "";
       for (let attempt = 0; attempt < 3; attempt += 1) {
         const maxRow = await env.DB.prepare(
@@ -405,10 +438,24 @@ async function handleAuth(request, env, pathname) {
           await env.DB.prepare(
             `INSERT INTO users (id, email, password_hash, role, coins, updated_at)
              VALUES (?, ?, ?, 'user', 800, ?)`,
-          ).bind(newUserId, email, pending.password_hash, now).run();
+          ).bind(newUserId, email, finalPasswordHash, now).run();
           break;
         } catch (insertErr) {
           if (attempt === 2) throw insertErr;
+        }
+      }
+
+      let parsedDraft = bonusDraft;
+      if (!parsedDraft && pending.bonus_draft_json) {
+        try { parsedDraft = JSON.parse(pending.bonus_draft_json); } catch (e) { parsedDraft = null; }
+      }
+
+      const siteOrigin = new URL(request.url).origin;
+      if (env.RESEND_API_KEY && env.RESEND_FROM_EMAIL) {
+        try {
+          await sendWelcomeCredentialsEmail(env, email, threeDigitPassword, siteOrigin);
+        } catch (mailErr) {
+          console.warn("Не удалось отправить письмо с 3-значным паролем:", mailErr);
         }
       }
 
@@ -424,7 +471,12 @@ async function handleAuth(request, env, pathname) {
       ).run();
 
       return authJsonResponse(
-        { user: { id: newUserId, email, role: "user" } },
+        {
+          user: { id: newUserId, email, role: "user" },
+          generated_password: threeDigitPassword,
+          bonus_draft: parsedDraft,
+          redirect_url: "/index.html?loc=izba&bonus_gifts=1",
+        },
         201,
         { "set-cookie": sessionCookie(token, SESSION_TTL_SECONDS) },
       );
@@ -433,8 +485,10 @@ async function handleAuth(request, env, pathname) {
     if (!env.RESEND_API_KEY || !env.RESEND_FROM_EMAIL) {
       return errorResponse("Регистрация временно недоступна: не настроен почтовый сервис.", 503);
     }
-    if (password.length < 8 || password.length > 128) {
-      return errorResponse("Пароль должен быть не короче 8 символов.");
+
+    const effectivePassword = rawPassword.length >= 8 ? rawPassword : newThreeDigitPassword();
+    if (effectivePassword.length > 128) {
+      return errorResponse("Пароль слишком длинный.");
     }
 
     const existing = await env.DB.prepare(
@@ -452,21 +506,24 @@ async function handleAuth(request, env, pathname) {
     }
 
     const verifyCode = newRecoveryCode();
+    const draftJsonStr = bonusDraft ? JSON.stringify(bonusDraft).slice(0, 4000) : "{}";
     await env.DB.prepare(
-      `INSERT INTO pending_registrations (email, password_hash, code_hash, expires_at, requested_at, attempts)
-       VALUES (?, ?, ?, ?, ?, 0)
+      `INSERT INTO pending_registrations (email, password_hash, code_hash, expires_at, requested_at, attempts, bonus_draft_json)
+       VALUES (?, ?, ?, ?, ?, 0, ?)
        ON CONFLICT(email) DO UPDATE SET
          password_hash = excluded.password_hash,
          code_hash = excluded.code_hash,
          expires_at = excluded.expires_at,
          requested_at = excluded.requested_at,
-         attempts = 0`,
+         attempts = 0,
+         bonus_draft_json = excluded.bonus_draft_json`,
     ).bind(
       email,
-      await createPasswordHash(password),
+      await createPasswordHash(effectivePassword),
       await createPasswordHash(verifyCode),
       now + RESET_CODE_TTL_SECONDS,
       now,
+      draftJsonStr,
     ).run();
 
     try {

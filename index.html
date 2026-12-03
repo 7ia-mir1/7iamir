@@ -1049,6 +1049,104 @@ function openSundukArchiveWithFee() {
 
             drawOverlays();
             requestAnimationFrame(gameLoop);
+
+        // === ЛЕНТОЧКА ДВУХ ПОДАРКОВ В ИЗБЕ ПОСЛЕ РЕГИСТРАЦИИ / ПОДТВЕРЖДЕНИЯ ПОЧТЫ ===
+        (function initIzbaBonusRibbon() {
+            function getBonusData() {
+                try {
+                    const params = new URLSearchParams(window.location.search);
+                    const fromUrl = params.get('bonus_gifts') === '1';
+                    const raw = sessionStorage.getItem('GORNITSA_FIRST_VISIT_BONUS') || localStorage.getItem('GORNITSA_FIRST_VISIT_BONUS');
+                    const parsed = raw ? JSON.parse(raw) : null;
+                    if (fromUrl || (parsed && parsed.giftsReadyInIzba)) {
+                        return parsed || { giftsReadyInIzba: true };
+                    }
+                } catch (e) {}
+                return null;
+            }
+
+            function renderIzbaBonusRibbon(data) {
+                if (!data) return;
+                if (document.getElementById('izbaBonusRibbonBar')) return;
+
+                const bar = document.createElement('div');
+                bar.id = 'izbaBonusRibbonBar';
+                bar.style.cssText = `
+                    position: fixed;
+                    bottom: 18px;
+                    left: 50%;
+                    transform: translateX(-50%);
+                    z-index: 9995;
+                    display: flex;
+                    gap: 10px;
+                    align-items: center;
+                    flex-wrap: wrap;
+                    justify-content: center;
+                    max-width: 94vw;
+                    padding: 8px 14px;
+                    border-radius: 999px;
+                    background: linear-gradient(90deg, #4f2c11 0%, #2b1607 50%, #4f2c11 100%);
+                    border: 2px solid #ffd700;
+                    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.85), 0 0 14px rgba(255, 215, 0, 0.35);
+                    font-family: Georgia, serif;
+                `;
+
+                const badge = document.createElement('span');
+                badge.textContent = '🎀 Подарки в ленточке:';
+                badge.style.cssText = 'color:#ffe699; font-size:13px; font-weight:bold; padding:0 4px;';
+
+                const btn1 = document.createElement('button');
+                btn1.type = 'button';
+                btn1.textContent = '🎁 Ваша вторая половинка';
+                btn1.style.cssText = 'background:linear-gradient(to bottom,#8c581c,#4d2d0b); color:#fff6dc; border:1.5px solid #ffd700; border-radius:999px; padding:6px 14px; cursor:pointer; font-family:Georgia,serif; font-size:13px; font-weight:bold;';
+                btn1.onclick = () => {
+                    const tempInfo = data.temperament && !data.temperament.skipped
+                        ? `Выбран темперамент: ${data.temperament.key} (предположительный код ${data.temperament.code}; в расчёте второй половинки указан предположительный код ${data.temperament.partnerEstimatedGroup}, что значение предположительное).`
+                        : 'Темперамент отложен («Не сейчас, пожалуйста») — расчёт ведётся по дате рождения.';
+                    const bd = data.myBirthDate ? `Ваша дата рождения: ${data.myBirthDate}. ` : '';
+                    showModal(
+                        'Подарок 1: Ваша вторая половинка',
+                        `${bd}${tempInfo} На сайте общение идёт анонимно по ID по правилу шести рукопожатий. Вы также можете обратиться напрямую к автору проекта — Ковалёву.`
+                    );
+                };
+
+                const btn2 = document.createElement('button');
+                btn2.type = 'button';
+                btn2.textContent = '🎁 Данные диагностики';
+                btn2.style.cssText = 'background:linear-gradient(to bottom,#245936,#13331e); color:#eafff0; border:1.5px solid #50fa7b; border-radius:999px; padding:6px 14px; cursor:pointer; font-family:Georgia,serif; font-size:13px; font-weight:bold;';
+                btn2.onclick = () => {
+                    const d1 = data.diagSelfBirthDate || data.myBirthDate || 'не указана';
+                    const d2 = data.partnerBirthDate || 'не указана';
+                    showModal(
+                        'Подарок 2: Данные диагностики пары',
+                        `Ваша дата рождения: ${d1}. Дата рождения интересующего человека: ${d2}. Разбор совместимости пары по двум датам рождения (без запроса темперамента) готов для просмотра и дальнейшей работы в модуле Диагностики.`
+                    );
+                };
+
+                const closeBtn = document.createElement('button');
+                closeBtn.type = 'button';
+                closeBtn.textContent = '✕';
+                closeBtn.title = 'Скрыть ленточку подарков';
+                closeBtn.style.cssText = 'background:rgba(120,20,15,0.85); color:#fff; border:1px solid #ffd700; border-radius:50%; width:26px; height:26px; cursor:pointer; font-size:12px; font-weight:bold;';
+                closeBtn.onclick = () => bar.remove();
+
+                bar.appendChild(badge);
+                bar.appendChild(btn1);
+                bar.appendChild(btn2);
+                bar.appendChild(closeBtn);
+                document.body.appendChild(bar);
+            }
+
+            window.addEventListener('DOMContentLoaded', () => {
+                const bonusData = getBonusData();
+                if (bonusData) {
+                    if (typeof switchLocation === 'function' && currentLoc !== 'izba') {
+                        switchLocation('izba');
+                    }
+                    renderIzbaBonusRibbon(bonusData);
+                }
+            });
+        })();
         }
 
         function drawOverlays() {
