@@ -999,7 +999,7 @@ async function handleYagaChat(request, env) {
   }
 }
 
-async function handleMedia(request, env) {
+async function handleMedia(request, env, session) {
   if (request.method === "GET") {
     const url = new URL(request.url);
     const category = url.searchParams.get("category");
@@ -1020,27 +1020,45 @@ async function handleMedia(request, env) {
     const body = await readJson(request);
     if (!body) return errorResponse("Ожидается JSON-объект.");
 
+    const isAdmin = Boolean(session && session.role === "admin");
     const category = typeof body.category === "string" ? body.category.trim() : "";
     const title = typeof body.title === "string" ? body.title.trim() : "";
     const mediaUrl = typeof body.url === "string" ? body.url.trim() : "";
     const source = typeof body.source === "string" ? body.source.trim() : "server";
     const position = Number.isInteger(body.position) ? body.position : 0;
-    if (!category || category.length > 100 || !title || title.length > 500 ||
+    const allowedCategories = new Set(["gramophone", "bayun", "mirror", "cinema"]);
+
+    if (!category || category.length > 100 || (!isAdmin && !allowedCategories.has(category)) ||
+        !title || title.length > 500 ||
         !mediaUrl || mediaUrl.length > 2048 || source.length > 50 ||
         Math.abs(position) > 1000000) {
       return errorResponse("Некорректные данные медиафайла.");
     }
 
+    if (!/^https?:\/\//i.test(mediaUrl) && !(isAdmin && mediaUrl.startsWith("synth:"))) {
+      return errorResponse("Ссылка должна начинаться с http:// или https://");
+    }
+
+    if (!isAdmin) {
+      const duplicate = await env.DB.prepare(
+        `SELECT id, category, title, url, source, disabled, position, created_at
+         FROM media_items WHERE category = ? AND url = ? LIMIT 1`,
+      ).bind(category, mediaUrl).first();
+      if (duplicate) {
+        return jsonResponse({ item: duplicate, duplicate: true }, 200);
+      }
+    }
+
     const item = {
-      id: typeof body.id === "string" && body.id.trim()
+      id: (isAdmin && typeof body.id === "string" && body.id.trim())
         ? body.id.trim().slice(0, 100)
         : crypto.randomUUID(),
       category,
       title,
       url: mediaUrl,
       source,
-      disabled: body.disabled === true ? 1 : 0,
-      position,
+      disabled: isAdmin && body.disabled === true ? 1 : 0,
+      position: isAdmin ? position : 0,
       created_at: Math.floor(Date.now() / 1000),
     };
 
@@ -2362,10 +2380,22 @@ async function handleWorkerRequest(request, env) {
         if (limited) return limited;
       }
 
+      if (request.method === "POST" && pathname === "/api/media" && session.role !== "admin") {
+        const limited = await enforceCacheRateLimit(
+          request,
+          "media-user",
+          session.id,
+          20,
+          600,
+          "Слишком много добавлений в общую медиатеку. Подождите 10 минут.",
+        );
+        if (limited) return limited;
+      }
+
       const adminOnly =
         pathname === "/api/admin" ||
         pathname.startsWith("/api/admin/") ||
-        (pathname === "/api/media" && request.method !== "GET") ||
+        (pathname === "/api/media" && request.method !== "GET" && request.method !== "POST") ||
         (pathname === "/api/coins" && request.method !== "GET") ||
         pathname === "/admin.html";
       if (adminOnly && session.role !== "admin") {
@@ -2387,7 +2417,7 @@ async function handleWorkerRequest(request, env) {
       if (pathname === "/api/chat") return await handleChat(request, env, session);
       if (pathname === "/api/blocks") return await handleBlocks(request, env, session);
       if (pathname === "/api/yaga-chat") return await handleYagaChat(request, env);
-      if (pathname === "/api/media") return await handleMedia(request, env);
+      if (pathname === "/api/media") return await handleMedia(request, env, session);
       if (pathname === "/api/coins") return await handleCoins(request, env, session);
       if (pathname === "/api/content") return await handleContent(request, env);
       if (pathname === "/api/admin/content") return await handleAdminContent(request, env);

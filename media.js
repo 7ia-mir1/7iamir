@@ -1,23 +1,23 @@
 /**
- * МОДУЛЬ МЕДИАТЕКИ, НАСТРОЕК ПЛЕЙЛИСТОВ И ПЛЕЕРА (media.js — Версия 4)
- * Граммофон (музыка), Кот Баюн (песни), Волшебное Зеркало (клипы) и Кинотеатр.
+ * МОДУЛЬ МЕДИАТЕКИ, ОБЩЕЙ ПАПКИ И ПЛЕЕРА (media.js — Версия 5)
+ * Граммофон (Музыка), Кот Баюн (Песни), Волшебное Зеркало (Клипы) и Кинотеатр.
  *
- * Новые возможности:
- * 1. Разворачивающиеся настройки (⚙ Настройки) отдельно для Граммофона, Кота Баюна, Зеркала и Кинотеатра:
- *    - Регулировка громкости звука (0–100%) с сохранением для каждого устройства.
- *    - Изменение очерёдности проигрываемых файлов в списке (кнопки ⬆ и ⬇).
- *    - Временное закрытие (отключение) надоевших файлов (кнопка «👁 Вкл / 🙈 Скрыт»), которые пропускаются при проигрывании, но остаются в списке и включаются обратно в один клик.
- * 2. Показ видеоклипов сначала в нормальном окне с возможностью развернуть «⛶ На весь экран» (и вернуть в обычное окно).
- * 3. Строгая блокировка перехода на сайт YouTube: все ролики YouTube открываются ТОЛЬКО внутри окна плеера (без ссылок на сайт YouTube и с защитной рамкой от перехода на внешний сайт).
- * 4. Полная интеграция с Приказной Палатой Администратора (admin.html) + сохранение загруженных с компьютера аудио/видео файлов в IndexedDB.
+ * Возможности:
+ * 1. Раздельные личные плейлисты и Общая папка по категориям: Музыка / Песни / Клипы.
+ * 2. При добавлении ссылки пользователь выбирает:
+ *    - «🌐 Себе и в Общую папку (для всех)» — попадает в личный список и в Общую папку на просмотр и скачивание ссылок;
+ *    - «🔒 Только себе (лично)» — остаётся только в личном списке пользователя.
+ * 3. В Общей папке все записи отсортированы строго по алфавиту (А → Я), есть поиск, фильтр по буквам,
+ *    прослушивание/просмотр, кнопка «⬇ Себе» (в свой плейлист), «🔗 Ссылка» (копировать) и «💾 Скачать».
+ * 4. Сортировка по алфавиту (🔤 А→Я), ручная очерёдность (⬆ / ⬇) и временное скрытие записей (👁 Вкл / 🙈 Скрыт).
+ * 5. Встроенный просмотр YouTube внутри окна без перехода на внешний сайт + полноэкранный режим.
  */
 
 (function (window) {
-    const MEDIA_STORAGE_KEY = 'GORNITSA_MEDIA_LIBRARY_V4';
-    const LEGACY_STORAGE_KEY = 'GORNITSA_MEDIA_LIBRARY_V3';
+    const MEDIA_STORAGE_PREFIX = 'GORNITSA_MEDIA_LIBRARY_V5';
+    const LEGACY_STORAGE_KEYS = ['GORNITSA_MEDIA_LIBRARY_V4', 'GORNITSA_MEDIA_LIBRARY_V3'];
     const BEGET_SERVER_BASE_URL = '';
 
-    // Прямые потоковые видеоролики (MP4) для гарантированного воспроизведения
     const SAMPLE_VIDEO_STREAMS = [
         'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
         'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
@@ -28,10 +28,10 @@
 
     const defaultLibrary = {
         gramophone: [
-            { id: 'g_synth1', title: 'Старинная шкатулка — Вальс Горницы', url: 'synth:waltz', source: 'builtin', disabled: false },
-            { id: 'g_synth2', title: 'Вечер у камина — Тихая мелодия души', url: 'synth:romance', source: 'builtin', disabled: false },
+            { id: 'g_synth1', title: 'Вечер у камина — Тихая мелодия души', url: 'synth:romance', source: 'builtin', disabled: false },
             { id: 'g1', title: 'Мелодия для души (Инструментальная)', url: 'https://www.youtube.com/watch?v=zNHhr2Ozsgg', source: 'youtube', disabled: false },
-            { id: 'g2', title: 'Музыкальный плейлист Горницы', url: 'https://www.youtube.com/watch?v=pHx15DoyfAk&list=PLuB_W_hxb8VkiaES755G6tgH_Ywwz7g4p', source: 'youtube', disabled: false }
+            { id: 'g2', title: 'Музыкальный плейлист Горницы', url: 'https://www.youtube.com/watch?v=pHx15DoyfAk&list=PLuB_W_hxb8VkiaES755G6tgH_Ywwz7g4p', source: 'youtube', disabled: false },
+            { id: 'g_synth2', title: 'Старинная шкатулка — Вальс Горницы', url: 'synth:waltz', source: 'builtin', disabled: false }
         ],
         bayun: [
             { id: 'b_synth1', title: 'Кот Баюн — Сказочные гусли и колыбельная', url: 'synth:gusli', source: 'builtin', disabled: false },
@@ -39,12 +39,12 @@
             { id: 'b1', title: 'Песни и баллады Кота Баюна', url: 'https://www.youtube.com/watch?v=pHx15DoyfAk&list=PLuB_W_hxb8VkiaES755G6tgH_Ywwz7g4p', source: 'youtube', disabled: false }
         ],
         mirror: [
+            { id: 'm6', title: 'Музыкальный клип в Зеркале (YouTube в окне)', url: 'https://www.youtube.com/watch?v=zNHhr2Ozsgg', source: 'youtube', disabled: false },
             { id: 'm1', title: 'Сказочный видеоклип №1 — Живая картина в Зеркале', url: SAMPLE_VIDEO_STREAMS[0], fileHint: 'pavel-kashin-alisa_276919.mp4', source: 'server', disabled: false },
             { id: 'm2', title: 'Сказочный видеоклип №2 — Лесные просторы', url: SAMPLE_VIDEO_STREAMS[1], fileHint: 'pavel-kashin-baryishnya_265530.mp4', source: 'server', disabled: false },
             { id: 'm3', title: 'Сказочный видеоклип №3 — Праздник в Горнице', url: SAMPLE_VIDEO_STREAMS[2], fileHint: 'pavel-kashin-slepaya-lyubov_143321.mp4', source: 'server', disabled: false },
             { id: 'm4', title: 'Сказочный видеоклип №4 — Радость встречи', url: SAMPLE_VIDEO_STREAMS[3], fileHint: 'pavel-kashin-ya-budu-s-toboy_530172.mp4', source: 'server', disabled: false },
-            { id: 'm5', title: 'Сказочный видеоклип №5 — Путешествие', url: SAMPLE_VIDEO_STREAMS[4], fileHint: 'irina-krug-zahodi-ko-mne-vo-sne_351528.mp4', source: 'server', disabled: false },
-            { id: 'm6', title: 'Музыкальный клип в Зеркале (YouTube в окне)', url: 'https://www.youtube.com/watch?v=zNHhr2Ozsgg', source: 'youtube', disabled: false }
+            { id: 'm5', title: 'Сказочный видеоклип №5 — Путешествие', url: SAMPLE_VIDEO_STREAMS[4], fileHint: 'irina-krug-zahodi-ko-mne-vo-sne_351528.mp4', source: 'server', disabled: false }
         ],
         cinema: [
             { id: 'c0', title: 'Кинокартина в Иллюзионе — Сеанс №1', url: SAMPLE_VIDEO_STREAMS[1], source: 'server', disabled: false },
@@ -53,13 +53,59 @@
     };
 
     const CATEGORY_META = {
-        gramophone: { title: '📻 Старинный граммофон — Музыка', shortTitle: '📻 Граммофон (Музыка)', subtitle: 'Инструментальные мелодии для души в Горнице' },
-        bayun:      { title: '🐈 Кот Баюн — Песни и баллады', shortTitle: '🐈 Кот Баюн (Песни)', subtitle: 'Мудрые песни, баллады и колыбельные в Горнице' },
-        mirror:     { title: '🪞 Волшебное зеркало — Видеоклипы', shortTitle: '🪞 Зеркало (Клипы)', subtitle: 'Музыкальные видеоклипы в Горнице (в окне и на весь экран)' },
-        cinema:     { title: '🎬 Иллюзионъ — Кинотеатр', shortTitle: '🎬 Кинотеатр (Фильмы)', subtitle: 'Поучительные фильмы о любви, семье и характерах' }
+        gramophone: {
+            title: '📻 Старинный граммофон — Музыка',
+            shortTitle: '📻 Граммофон (Музыка)',
+            folderLabel: '📻 Музыка',
+            subtitle: 'Инструментальные мелодии для души в Горнице'
+        },
+        bayun: {
+            title: '🐈 Кот Баюн — Песни и баллады',
+            shortTitle: '🐈 Кот Баюн (Песни)',
+            folderLabel: '🐈 Песни',
+            subtitle: 'Мудрые песни, баллады и колыбельные в Горнице'
+        },
+        mirror: {
+            title: '🪞 Волшебное зеркало — Видеоклипы',
+            shortTitle: '🪞 Зеркало (Клипы)',
+            folderLabel: '🪞 Клипы',
+            subtitle: 'Музыкальные видеоклипы в Горнице (в окне и на весь экран)'
+        },
+        cinema: {
+            title: '🎬 Иллюзионъ — Кинотеатр',
+            shortTitle: '🎬 Кинотеатр (Фильмы)',
+            folderLabel: '🎬 Кино',
+            subtitle: 'Поучительные фильмы о любви, семье и характерах'
+        }
     };
 
-    // Хранилище IndexedDB для загруженных с компьютера файлов (.mp3 / .mp4), чтобы они сохранялись между перезагрузками
+    const SHARED_FOLDER_CATEGORIES = ['gramophone', 'bayun', 'mirror'];
+
+    function compareByAlphabet(a, b) {
+        const titleA = String((a && a.title) || '').trim();
+        const titleB = String((b && b.title) || '').trim();
+        return titleA.localeCompare(titleB, 'ru', { sensitivity: 'base', numeric: true });
+    }
+
+    function isAdminEnvironment() {
+        try {
+            return /admin\.html/i.test(window.location.pathname || '');
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function getUserStorageKey() {
+        try {
+            const uid = localStorage.getItem('GORNITSA_USER_ID');
+            if (uid && String(uid).trim()) {
+                return `${MEDIA_STORAGE_PREFIX}_${String(uid).trim()}`;
+            }
+        } catch (e) {}
+        return MEDIA_STORAGE_PREFIX;
+    }
+
+    // Хранилище IndexedDB для загруженных с компьютера файлов (.mp3 / .mp4)
     const LocalFileStore = {
         dbName: 'GornitsaMediaFilesDB',
         storeName: 'files',
@@ -67,7 +113,7 @@
 
         open: function () {
             if (this.dbPromise) return this.dbPromise;
-            this.dbPromise = new Promise((resolve, reject) => {
+            this.dbPromise = new Promise((resolve) => {
                 if (!window.indexedDB) return resolve(null);
                 const req = indexedDB.open(this.dbName, 1);
                 req.onupgradeneeded = (e) => {
@@ -192,11 +238,17 @@
 
     const GornitsaMedia = {
         library: null,
+        sharedLibrary: { gramophone: [], bayun: [], mirror: [], cinema: [] },
         volumes: { gramophone: 80, bayun: 80, mirror: 85, cinema: 90 },
         apiSyncReady: false,
         apiSyncPromise: null,
         activeCategory: 'mirror',
         activeIndex: 0,
+        activeSharedOverrideItem: null,
+        modalTab: 'my', // 'my' | 'shared'
+        sharedFolderCat: 'mirror', // 'gramophone' | 'bayun' | 'mirror'
+        sharedSearchQuery: '',
+        sharedLetterFilter: 'ALL',
         modalSettingsOpen: true,
         isModalFullscreen: false,
         bgCategory: null,
@@ -205,21 +257,28 @@
         blobUrlCache: {},
 
         init: function () {
+            const storageKey = getUserStorageKey();
             try {
-                let raw = localStorage.getItem(MEDIA_STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+                let raw = localStorage.getItem(storageKey);
+                if (!raw) {
+                    for (const legacyKey of LEGACY_STORAGE_KEYS) {
+                        raw = localStorage.getItem(legacyKey);
+                        if (raw) break;
+                    }
+                }
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     if (parsed.library) {
-                        this.library = Object.assign({}, defaultLibrary, parsed.library);
+                        this.library = Object.assign({}, JSON.parse(JSON.stringify(defaultLibrary)), parsed.library);
                         this.volumes = Object.assign({ gramophone: 80, bayun: 80, mirror: 85, cinema: 90 }, parsed.volumes || {});
                     } else {
-                        this.library = Object.assign({}, defaultLibrary, parsed);
+                        this.library = Object.assign({}, JSON.parse(JSON.stringify(defaultLibrary)), parsed);
                     }
                 } else {
                     this.library = JSON.parse(JSON.stringify(defaultLibrary));
                 }
-                // Гарантируем поле disabled у каждого элемента
-                for (let cat in this.library) {
+
+                for (const cat of Object.keys(this.library)) {
                     if (Array.isArray(this.library[cat])) {
                         this.library[cat].forEach(item => {
                             if (typeof item.disabled !== 'boolean') item.disabled = false;
@@ -232,6 +291,33 @@
             }
             this.apiSyncPromise = this.syncFromApi();
             return this.library;
+        },
+
+        showToast: function (message, isError) {
+            let toast = document.getElementById('gornitsaMediaToast');
+            if (!toast) {
+                toast = document.createElement('div');
+                toast.id = 'gornitsaMediaToast';
+                toast.style.cssText = `
+                    position: fixed; bottom: 24px; right: 24px; z-index: 12000;
+                    max-width: min(420px, 90vw); padding: 11px 16px;
+                    border-radius: 10px; font-family: 'Georgia', serif;
+                    font-size: 13.5px; font-weight: bold;
+                    box-shadow: 0 10px 30px rgba(0,0,0,0.85);
+                    transition: opacity 0.25s ease;
+                `;
+                document.body.appendChild(toast);
+            }
+            toast.style.background = isError ? '#691208' : '#164a24';
+            toast.style.color = '#fffdf7';
+            toast.style.border = isError ? '2px solid #ff8a80' : '2px solid #50fa7b';
+            toast.textContent = message;
+            toast.style.opacity = '1';
+
+            if (this._toastTimer) clearTimeout(this._toastTimer);
+            this._toastTimer = setTimeout(() => {
+                if (toast) toast.style.opacity = '0';
+            }, 3400);
         },
 
         syncFromApi: async function () {
@@ -258,20 +344,31 @@
                     });
                 }
 
+                // Общая папка — всегда сортируется строго по алфавиту для удобного поиска и скачивания
                 for (const category of Object.keys(remoteByCategory)) {
-                    const localItems = (this.library[category] || []).filter(item =>
-                        item.url && item.url.startsWith('indexeddb:')
-                    );
-                    const remote = remoteByCategory[category].sort((a, b) =>
-                        (a.position - b.position) || a.title.localeCompare(b.title)
-                    );
-                    this.library[category] = remote.concat(localItems);
+                    const activeShared = remoteByCategory[category]
+                        .filter(item => isAdminEnvironment() || !item.disabled)
+                        .sort(compareByAlphabet);
+                    this.sharedLibrary[category] = activeShared;
+                }
+
+                // В админке (admin.html) library отражает серверную базу, как и раньше
+                if (isAdminEnvironment()) {
+                    for (const category of Object.keys(remoteByCategory)) {
+                        const localItems = (this.library[category] || []).filter(item =>
+                            item.url && item.url.startsWith('indexeddb:')
+                        );
+                        const remote = remoteByCategory[category].sort((a, b) =>
+                            (a.position - b.position) || compareByAlphabet(a, b)
+                        );
+                        this.library[category] = remote.concat(localItems);
+                    }
+                    this.save();
                 }
 
                 this.apiSyncReady = true;
-                this.save();
-                if (this.bgCategory && document.getElementById('gornitsaBgMusicBar')) {
-                    this.startBackgroundMusic(this.bgCategory, this.bgIndex);
+                if (document.getElementById('gornitsaMediaModal') && this.modalTab === 'shared') {
+                    this.renderModalPlaylistOnly();
                 }
             } catch (error) {
                 this.apiSyncReady = true;
@@ -279,12 +376,15 @@
             }
         },
 
-        saveApiItem: async function (category, item) {
-            if (!item || item.url.startsWith('indexeddb:') || item.source === 'builtin') return;
+        saveApiItem: async function (category, item, silent) {
+            if (!item || !item.url || item.url.startsWith('indexeddb:') || item.source === 'builtin') {
+                return { ok: false, reason: 'local_only' };
+            }
             try {
                 const response = await fetch('/api/media', {
                     method: 'POST',
                     headers: { 'content-type': 'application/json' },
+                    credentials: 'same-origin',
                     body: JSON.stringify({
                         id: item._apiId || item.id,
                         category,
@@ -295,24 +395,37 @@
                         position: (this.library[category] || []).indexOf(item)
                     })
                 });
-                if (!response.ok) throw new Error('Не удалось сохранить медиафайл');
+                if (!response.ok) {
+                    const errData = await response.json().catch(() => ({}));
+                    throw new Error(errData.error || `HTTP ${response.status}`);
+                }
                 const data = await response.json();
                 if (data.item) {
                     item._apiId = data.item.id;
+                    item.shared = true;
                     this.save();
                 }
+                await this.syncFromApi();
+                return { ok: true };
             } catch (error) {
-                console.error(error);
-                alert('Не удалось сохранить запись в общей базе D1.');
+                console.error('Ошибка отправки в Общую папку:', error);
+                if (!silent) {
+                    this.showToast(
+                        'В личный список добавлено! В Общую папку не сохранилось: ' + (error.message || 'войдите в аккаунт'),
+                        true
+                    );
+                }
+                return { ok: false, error: error.message };
             }
         },
 
         updateApiItem: async function (item) {
-            if (!item || !item._apiId) return;
+            if (!item || !item._apiId || !isAdminEnvironment()) return;
             try {
                 await fetch('/api/media', {
                     method: 'PUT',
                     headers: { 'content-type': 'application/json' },
+                    credentials: 'same-origin',
                     body: JSON.stringify(item)
                 });
             } catch (error) {
@@ -321,10 +434,11 @@
         },
 
         deleteApiItem: async function (item) {
-            if (!item || !item._apiId) return;
+            if (!item || !item._apiId || !isAdminEnvironment()) return;
             try {
                 await fetch('/api/media?id=' + encodeURIComponent(item._apiId), {
-                    method: 'DELETE'
+                    method: 'DELETE',
+                    credentials: 'same-origin'
                 });
             } catch (error) {
                 console.error('Не удалось удалить медиафайл:', error);
@@ -332,6 +446,7 @@
         },
 
         syncCategoryOrderToApi: async function (category) {
+            if (!isAdminEnvironment()) return;
             const list = this.library[category] || [];
             for (let position = 0; position < list.length; position++) {
                 const item = list[position];
@@ -351,7 +466,7 @@
 
         save: function () {
             try {
-                localStorage.setItem(MEDIA_STORAGE_KEY, JSON.stringify({
+                localStorage.setItem(getUserStorageKey(), JSON.stringify({
                     library: this.library,
                     volumes: this.volumes
                 }));
@@ -374,7 +489,6 @@
             const norm = v / 100;
             FairyTaleSynth.setVolume(norm);
 
-            // Применяем громкость ко всем открытым audio/video элементам
             document.querySelectorAll('#gornitsaMediaModal video, #gornitsaMediaModal audio, #gornitsaBgMusicBar audio, #gornitsaBgMusicBar video').forEach(el => {
                 try {
                     el.volume = norm;
@@ -382,7 +496,6 @@
                 } catch (e) {}
             });
 
-            // Применяем громкость к YouTube IFrame через YouTube IFrame API postMessage
             document.querySelectorAll('.gornitsa-yt-iframe').forEach(ifr => {
                 try {
                     ifr.contentWindow.postMessage(JSON.stringify({
@@ -404,7 +517,6 @@
             if (lbl2) lbl2.textContent = v + '%';
         },
 
-        // Получение только активных (не закрытых временно) индексов
         getEnabledIndices: function (category) {
             const list = this.library[category] || [];
             const indices = [];
@@ -429,18 +541,40 @@
             return enabled[nextPos];
         },
 
+        isUrlInMyList: function (category, url) {
+            const clean = String(url || '').trim();
+            if (!clean) return false;
+            const list = this.library[category] || [];
+            return list.some(it => String(it.url || '').trim() === clean);
+        },
+
+        // shareToCommonFolder: true -> сохраняется и пользователю, и в Общую папку (/api/media)
+        // shareToCommonFolder: false -> сохраняется ТОЛЬКО пользователю в личный список
         addItem: function (category, title, url, sourceType, extra) {
             if (!this.library[category]) this.library[category] = [];
+            const opts = extra || {};
+            const shareToCommon = opts.shareToCommonFolder !== undefined
+                ? Boolean(opts.shareToCommonFolder)
+                : true;
+
+            const cleanExtra = Object.assign({}, opts);
+            delete cleanExtra.shareToCommonFolder;
+
             const item = Object.assign({
                 id: 'med_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
                 title: (title || '').trim() || (url || '').trim(),
                 url: (url || '').trim(),
                 source: sourceType || this.detectSource(url),
-                disabled: false
-            }, extra || {});
+                disabled: false,
+                shared: shareToCommon
+            }, cleanExtra);
+
             this.library[category].unshift(item);
             this.save();
-            this.saveApiItem(category, item);
+
+            if (shareToCommon) {
+                this.saveApiItem(category, item, false);
+            }
             return item;
         },
 
@@ -456,9 +590,103 @@
                 customTitle || file.name.replace(/\.[^/.]+$/, ''),
                 'indexeddb:' + id,
                 isAudio ? 'local_audio' : 'local_video',
-                { fileName: file.name, mimeType: file.type }
+                { fileName: file.name, mimeType: file.type, shareToCommonFolder: false }
             );
             return item;
+        },
+
+        sortCategoryAlphabetically: function (category) {
+            const list = this.library[category];
+            if (!list || list.length < 2) return;
+            const currentItem = (this.activeCategory === category) ? list[this.activeIndex] : null;
+            const currentBgItem = (this.bgCategory === category) ? list[this.bgIndex] : null;
+
+            list.sort(compareByAlphabet);
+
+            if (currentItem) {
+                const newIdx = list.indexOf(currentItem);
+                if (newIdx !== -1) this.activeIndex = newIdx;
+            }
+            if (currentBgItem) {
+                const newBgIdx = list.indexOf(currentBgItem);
+                if (newBgIdx !== -1) this.bgIndex = newBgIdx;
+            }
+            this.save();
+            this.syncCategoryOrderToApi(category);
+        },
+
+        downloadFromSharedToMine: function (category, sharedItem) {
+            if (!sharedItem || !sharedItem.url) return false;
+            if (this.isUrlInMyList(category, sharedItem.url)) {
+                this.showToast(`ℹ️ «${sharedItem.title}» уже есть в вашем списке.`);
+                return false;
+            }
+            this.addItem(category, sharedItem.title, sharedItem.url, sharedItem.source, {
+                shareToCommonFolder: false
+            });
+            const meta = CATEGORY_META[category] || CATEGORY_META.gramophone;
+            this.showToast(`✅ Добавлено в ваш раздел «${meta.folderLabel}»: ${sharedItem.title}`);
+            return true;
+        },
+
+        copyLinkToClipboard: async function (item) {
+            if (!item || !item.url) return;
+            const text = item.url;
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(text);
+                } else {
+                    const ta = document.createElement('textarea');
+                    ta.value = text;
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand('copy');
+                    ta.remove();
+                }
+                this.showToast(`🔗 Ссылка скопирована: ${item.title}`);
+            } catch (e) {
+                window.prompt('Скопируйте ссылку:', text);
+            }
+        },
+
+        downloadItemOrLinkFile: async function (item) {
+            if (!item || !item.url) return;
+            const url = item.url.trim();
+            const safeName = (item.title || 'media').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 80);
+
+            if (url.startsWith('synth:')) {
+                this.showToast('ℹ️ Это встроенная мелодия Горницы — её можно слушать прямо здесь.');
+                return;
+            }
+
+            // Если это прямой медиафайл (.mp3, .mp4, .wav, .ogg, .m4a, .webm) — скачиваем сам файл
+            const isDirectFile = /\.(mp3|mp4|wav|ogg|m4a|webm)(\?.*)?$/i.test(url) || url.startsWith('blob:');
+            if (isDirectFile) {
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = safeName;
+                a.target = '_blank';
+                a.rel = 'noopener';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                this.showToast(`💾 Начато скачивание файла: ${item.title}`);
+                return;
+            }
+
+            // Для ссылок с YouTube и других сайтов: копируем ссылку и сохраняем текстовый файл со ссылкой
+            await this.copyLinkToClipboard(item);
+            const fileText = `Название: ${item.title}\r\nСсылка: ${url}\r\n`;
+            const blob = new Blob([fileText], { type: 'text/plain;charset=utf-8' });
+            const dlUrl = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = dlUrl;
+            a.download = `${safeName}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(dlUrl), 3000);
+            this.showToast(`💾 Ссылка скопирована и сохранён файл «${safeName}.txt»`);
         },
 
         moveItem: function (category, index, direction) {
@@ -536,7 +764,6 @@
             return 'server';
         },
 
-        // Формирует строго встроенный URL плеера YouTube без переходов на внешний сайт
         getYouTubeEmbedUrl: function (url) {
             let videoId = '';
             let listId = '';
@@ -575,7 +802,6 @@
             return url;
         },
 
-        // Встраиваемый YouTube-контейнер с защитой от клика по логотипу YouTube (чтобы нельзя было уйти на сайт YouTube)
         buildProtectedYouTubeBox: function (url, heightCss, isCompact) {
             const embedUrl = this.getYouTubeEmbedUrl(url);
             const boxStyle = heightCss
@@ -589,7 +815,6 @@
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
                         allowfullscreen
                         sandbox="allow-scripts allow-same-origin allow-presentation"></iframe>
-                    <!-- Защитная прозрачная планка сверху и над логотипом YouTube: блокирует переход на сайт YouTube -->
                     <div title="Просмотр внутри окна Сказочной Горницы"
                         style="position:absolute; top:0; left:0; right:0; height:${isCompact ? '34px' : '54px'}; z-index:4; background:transparent; cursor:default;"
                         onclick="event.stopPropagation(); event.preventDefault();"></div>
@@ -600,7 +825,7 @@
             `;
         },
 
-        // Фоновый мини-плеер для Граммофона (музыка) и Кота Баюна (песни) с разворачивающимися настройками
+        // Фоновый мини-плеер для Граммофона (Музыка), Кота Баюна (Песни) и Зеркала (Клипы)
         startBackgroundMusic: async function (category, requestedIndex) {
             let bigModal = document.getElementById('gornitsaMediaModal');
             if (bigModal) bigModal.remove();
@@ -627,7 +852,7 @@
                 bar.id = 'gornitsaBgMusicBar';
                 bar.style.cssText = `
                     position: fixed; bottom: 18px; left: 18px; z-index: 250;
-                    width: min(460px, calc(100vw - 90px));
+                    width: min(490px, calc(100vw - 90px));
                     background: linear-gradient(135deg, rgba(43, 24, 10, 0.97), rgba(22, 12, 5, 0.99));
                     border: 2px solid #d4af37; border-radius: 14px;
                     padding: 12px 14px; color: #f4e8d1;
@@ -649,8 +874,8 @@
             let engineHTML = '';
             if (!item) {
                 const emptyMessage = list.length === 0
-                    ? 'Плейлист пока пуст. Откройте список, чтобы добавить записи.'
-                    : 'Все записи отключены. Откройте список, чтобы включить нужные.';
+                    ? 'Ваш личный список пока пуст. Откройте «📂 Общая папка» или добавьте ссылку.'
+                    : 'Все записи временно скрыты. Откройте «⚙ Настройки», чтобы включить нужные.';
                 engineHTML = `<div style="margin-top:8px; padding:9px 10px; background:rgba(0,0,0,0.3); border-radius:7px; color:#ffe599; font-size:12.5px;">${emptyMessage}</div>`;
             } else if (url.startsWith('synth:')) {
                 const mode = url.split(':')[1] || 'waltz';
@@ -687,35 +912,33 @@
             }
 
             bar.innerHTML = `
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                    <div style="overflow:hidden;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+                    <div style="overflow:hidden; flex:1; min-width:160px;">
                         <div style="font-size:12px; color:#ffd700; font-weight:bold;">
-                            ${meta.shortTitle} • Активно: ${enabledIndices.length}/${list.length}
+                            ${meta.shortTitle} • Вкл: ${enabledIndices.length}/${list.length}
                         </div>
                         <div style="font-size:13.5px; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px;" title="${item ? item.title : ''}">
-                            ${item ? `🎵 ${item.title}` : (list.length === 0 ? 'Плейлист пока пуст' : 'Все записи отключены')}
+                            ${item ? `🎵 ${item.title}` : (list.length === 0 ? 'Личный список пуст' : 'Все записи скрыты')}
                         </div>
                     </div>
-                    <div style="display:flex; gap:5px; flex-shrink:0; align-items:center;">
-                        <button id="bgPrevBtn" title="Предыдущая запись" style="background:#5c4033; color:#ffd700; border:1px solid #d4af37; border-radius:6px; padding:4px 8px; cursor:pointer; font-size:12px;">⏮</button>
-                        <button id="bgNextBtn" title="Следующая запись" style="background:#5c4033; color:#ffd700; border:1px solid #d4af37; border-radius:6px; padding:4px 8px; cursor:pointer; font-size:12px;">⏭</button>
-                        <button id="bgSettingsToggleBtn" title="Развернуть/свернуть настройки очереди и звука" style="background:${this.bgSettingsOpen ? '#8c6239' : '#4a2c14'}; color:#ffd700; border:1.5px solid #ffd700; border-radius:6px; padding:4px 9px; cursor:pointer; font-size:12px; font-weight:bold; font-family:'Georgia',serif;">
-                            ⚙ Настройки ${this.bgSettingsOpen ? '▲' : '▼'}
+                    <div style="display:flex; gap:4px; flex-shrink:0; align-items:center; flex-wrap:wrap;">
+                        <button id="bgPrevBtn" title="Предыдущая запись" style="background:#5c4033; color:#ffd700; border:1px solid #d4af37; border-radius:6px; padding:4px 7px; cursor:pointer; font-size:12px;">⏮</button>
+                        <button id="bgNextBtn" title="Следующая запись" style="background:#5c4033; color:#ffd700; border:1px solid #d4af37; border-radius:6px; padding:4px 7px; cursor:pointer; font-size:12px;">⏭</button>
+                        <button id="bgOpenSharedBtn" title="Открыть Общую папку (Музыка / Песни / Клипы по алфавиту) для просмотра и скачивания" style="background:#1b5e20; color:#fff; border:1.5px solid #50fa7b; border-radius:6px; padding:4px 8px; cursor:pointer; font-size:12px; font-weight:bold; font-family:'Georgia',serif;">📂 Общая папка</button>
+                        <button id="bgSettingsToggleBtn" title="Настройки очереди, звука и добавления ссылок" style="background:${this.bgSettingsOpen ? '#8c6239' : '#4a2c14'}; color:#ffd700; border:1.5px solid #ffd700; border-radius:6px; padding:4px 8px; cursor:pointer; font-size:12px; font-weight:bold; font-family:'Georgia',serif;">
+                            ⚙ ${this.bgSettingsOpen ? '▲' : '▼'}
                         </button>
-                        <button id="bgExpandModalBtn" title="Открыть полный плейлист" style="background:#2e5cb8; color:#fff; border:1px solid #ffd700; border-radius:6px; padding:4px 8px; cursor:pointer; font-size:12px;">❐ Развернуть</button>
+                        <button id="bgExpandModalBtn" title="Развернуть полное окно плеера и добавления" style="background:#2e5cb8; color:#fff; border:1px solid #ffd700; border-radius:6px; padding:4px 8px; cursor:pointer; font-size:12px;">❐</button>
                         <button id="bgStopBtn" title="Выключить" style="background:#8b0000; color:#fff; border:1px solid #ffd700; border-radius:6px; padding:4px 8px; cursor:pointer; font-size:12px; font-weight:bold;">✖</button>
                     </div>
                 </div>
                 ${engineHTML}
                 <div id="bgSettingsDrawer" style="display:${this.bgSettingsOpen ? 'block' : 'none'}; margin-top:10px; padding-top:10px; border-top:1px dashed rgba(212,175,55,0.5);">
-                    <!-- Ползунок громкости -->
-                    <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; background:rgba(0,0,0,0.35); padding:6px 10px; border-radius:8px; border:1px solid rgba(212,175,55,0.35);">
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; background:rgba(0,0,0,0.35); padding:6px 10px; border-radius:8px; border:1px solid rgba(212,175,55,0.35);">
                         <span style="font-size:12.5px; color:#ffd700; font-weight:bold;">🔊 Звук:</span>
                         <input type="range" id="bgVolSlider" min="0" max="100" value="${vol}" style="flex:1; accent-color:#ffd700; cursor:pointer;">
                         <span id="bgVolVal" style="font-size:12.5px; color:#fff; min-width:36px; text-align:right; font-weight:bold;">${vol}%</span>
-                    </div>
-                    <div style="font-size:11.5px; color:#d8c39e; margin-bottom:6px;">
-                        Очерёдность (⬆/⬇) и временное закрытие надоевших файлов (👁/🙈):
+                        <button id="bgSortAlphaBtn" title="Отсортировать мой список по алфавиту (А → Я)" style="background:#3b2312; color:#ffd700; border:1px solid #d4af37; border-radius:5px; padding:3px 8px; cursor:pointer; font-size:11.5px; font-weight:bold;">🔤 А→Я</button>
                     </div>
                     <div id="bgPlaylistItems" style="max-height:175px; overflow-y:auto; display:flex; flex-direction:column; gap:5px; padding-right:3px;"></div>
                 </div>
@@ -738,6 +961,12 @@
                 const nextIdx = this.findNextEnabledIndex(this.bgCategory, this.bgIndex, 1);
                 if (nextIdx !== -1) this.startBackgroundMusic(this.bgCategory, nextIdx);
             };
+            document.getElementById('bgOpenSharedBtn').onclick = () => {
+                const cat = this.bgCategory;
+                const idx = this.bgIndex;
+                this.stopBackgroundMusic();
+                this.openPlayerModal(cat, idx, 'shared');
+            };
             document.getElementById('bgSettingsToggleBtn').onclick = () => {
                 this.bgSettingsOpen = !this.bgSettingsOpen;
                 const dr = document.getElementById('bgSettingsDrawer');
@@ -745,16 +974,25 @@
                 if (dr) dr.style.display = this.bgSettingsOpen ? 'block' : 'none';
                 if (btn) {
                     btn.style.background = this.bgSettingsOpen ? '#8c6239' : '#4a2c14';
-                    btn.innerHTML = `⚙ Настройки ${this.bgSettingsOpen ? '▲' : '▼'}`;
+                    btn.innerHTML = `⚙ ${this.bgSettingsOpen ? '▲' : '▼'}`;
                 }
             };
             document.getElementById('bgExpandModalBtn').onclick = () => {
                 const cat = this.bgCategory;
                 const idx = this.bgIndex;
                 this.stopBackgroundMusic();
-                this.openPlayerModal(cat, idx);
+                this.openPlayerModal(cat, idx, 'my');
             };
             document.getElementById('bgStopBtn').onclick = () => this.stopBackgroundMusic();
+
+            const sortBtn = document.getElementById('bgSortAlphaBtn');
+            if (sortBtn) {
+                sortBtn.onclick = () => {
+                    this.sortCategoryAlphabetically(this.bgCategory);
+                    this.renderBgPlaylistSettings();
+                    this.showToast('🔤 Ваш список отсортирован по алфавиту');
+                };
+            }
 
             const volSlider = document.getElementById('bgVolSlider');
             if (volSlider) {
@@ -785,7 +1023,7 @@
             container.innerHTML = '';
             if (list.length === 0) {
                 const emptyMessage = document.createElement('div');
-                emptyMessage.textContent = 'Плейлист пока пуст';
+                emptyMessage.textContent = 'Личный список пуст — загляните в «📂 Общая папка»';
                 emptyMessage.style.cssText = 'padding:8px; color:#ffe599; text-align:center; font-size:12px;';
                 container.appendChild(emptyMessage);
                 return;
@@ -809,7 +1047,7 @@
                     color:${isCurrent ? '#ffd700' : '#f4e8d1'};
                 `;
                 titleSpan.textContent = `${idx + 1}. ${item.title}`;
-                titleSpan.title = item.disabled ? 'Файл временно закрыт (нажмите 🙈 справа, чтобы включить)' : 'Нажмите, чтобы проиграть';
+                titleSpan.title = item.disabled ? 'Запись временно скрыта (нажмите 🙈 справа, чтобы включить)' : 'Нажмите, чтобы проиграть';
                 titleSpan.onclick = () => {
                     if (item.disabled) {
                         item.disabled = false;
@@ -847,7 +1085,7 @@
 
                 const toggleBtn = document.createElement('button');
                 toggleBtn.innerHTML = item.disabled ? '🙈 Скрыт' : '👁 Вкл';
-                toggleBtn.title = item.disabled ? 'Файл временно закрыт — нажмите, чтобы снова слушать' : 'Временно закрыть файл (пропускать при проигрывании)';
+                toggleBtn.title = item.disabled ? 'Нажмите, чтобы снова слушать' : 'Временно скрыть запись';
                 toggleBtn.style.cssText = `
                     background:${item.disabled ? '#520f04' : '#1b5e20'};
                     color:${item.disabled ? '#ffccbc' : '#fff'};
@@ -885,9 +1123,8 @@
             this.bgCategory = null;
         },
 
-        onLocationChange: function (newLoc) {
-            // Музыка и клипы продолжают играть фоном по всему сайту;
-            // остановить их можно кнопкой ✖ на мини-плеере на любой странице.
+        onLocationChange: function () {
+            // Фоновая музыка и клипы продолжают играть по всему сайту
         },
 
         buildPlayerHTML: async function (item, category) {
@@ -895,9 +1132,9 @@
             if (!item || !item.url) {
                 const list = this.library[category || this.activeCategory] || [];
                 const message = list.length === 0
-                    ? 'Плейлист пока пуст'
-                    : 'Нет активных записей для воспроизведения. Включите запись в настройках справа!';
-                return `<div style="padding:40px; text-align:center; color:#ffe599;">${message}</div>`;
+                    ? 'Ваш личный список пока пуст. Добавьте ссылку справа или выберите готовую в «📂 Общая папка»!'
+                    : 'Нет активных записей для воспроизведения. Включите запись в списке справа или откройте «📂 Общая папка»!';
+                return `<div style="padding:40px; text-align:center; color:#ffe599; line-height:1.5;">${message}</div>`;
             }
 
             const vol = this.getVolume(category || this.activeCategory);
@@ -923,13 +1160,12 @@
                         <div style="font-size:20px; color:#ffd700; font-weight:bold; margin-bottom:10px;">${item.title}</div>
                         <div style="font-size:15px; color:#50fa7b; margin-bottom:18px;">Сейчас звучит встроенная мелодия Горницы (громкость: ${vol}%)</div>
                         <button onclick="GornitsaMedia.startBackgroundMusic('${this.activeCategory}', ${this.activeIndex})" style="background:linear-gradient(to bottom, #7a5230, #4a301a); color:#ffd700; border:2px solid #ffd700; padding:10px 22px; border-radius:8px; cursor:pointer; font-family:'Georgia',serif; font-size:15px; font-weight:bold;">
-                            🔉 Свернуть окно и оставить музыку фоном в Горнице
+                            🔉 Свернуть окно и оставить музыку фоном
                         </button>
                     </div>
                 `;
             }
 
-            // Если это YouTube — открываем ТОЛЬКО внутри встроенного окна плеера (переход на сайт YouTube заблокирован)
             if (url.includes('youtube.com') || url.includes('youtu.be')) {
                 const heightCss = this.isModalFullscreen ? 'calc(100vh - 135px)' : null;
                 return `
@@ -979,7 +1215,6 @@
             `;
         },
 
-        // Переключение между обычным окном и полноэкранным режимом («На весь экран»)
         toggleModalFullscreen: function () {
             const win = document.getElementById('gornitsaMediaWin');
             if (!win) return;
@@ -994,9 +1229,9 @@
                     win.requestFullscreen().catch(() => {});
                 }
             } else {
-                win.style.width = 'min(1020px, 95vw)';
+                win.style.width = 'min(1100px, 96vw)';
                 win.style.height = 'auto';
-                win.style.maxHeight = '92vh';
+                win.style.maxHeight = '93vh';
                 win.style.borderRadius = '16px';
                 if (document.fullscreenElement && document.exitFullscreen) {
                     document.exitFullscreen().catch(() => {});
@@ -1021,18 +1256,23 @@
                 grid.style.gridTemplateColumns = '1fr';
             } else {
                 settingsBox.style.display = 'flex';
-                grid.style.gridTemplateColumns = window.innerWidth < 800 ? '1fr' : '1.55fr 1fr';
+                grid.style.gridTemplateColumns = window.innerWidth < 860 ? '1fr' : '1.35fr 1.15fr';
             }
         },
 
-        // Открытие модального окна (Зеркало, Кинотеатр, или развёрнутый Граммофон / Кот Баюн)
-        // Всегда сначала открывается в нормальном окне!
-        openPlayerModal: function (category, startIndex) {
+        openPlayerModal: function (category, startIndex, initialTab) {
             this.stopBackgroundMusic();
             this.activeCategory = category || 'mirror';
             const openedCategory = this.activeCategory;
-            this.isModalFullscreen = false; // Сначала всегда нормальным окном!
+            this.isModalFullscreen = false;
             this.modalSettingsOpen = true;
+            this.activeSharedOverrideItem = null;
+            this.modalTab = initialTab === 'shared' ? 'shared' : 'my';
+            this.sharedFolderCat = SHARED_FOLDER_CATEGORIES.includes(this.activeCategory)
+                ? this.activeCategory
+                : 'gramophone';
+            this.sharedSearchQuery = '';
+            this.sharedLetterFilter = 'ALL';
 
             const enabled = this.getEnabledIndices(this.activeCategory);
             if (typeof startIndex === 'number') {
@@ -1064,7 +1304,7 @@
             const win = document.createElement('div');
             win.id = 'gornitsaMediaWin';
             win.style.cssText = `
-                width: min(1020px, 95vw); max-height: 92vh;
+                width: min(1100px, 96vw); max-height: 93vh;
                 background: linear-gradient(135deg, #2b180a 0%, #1c0f06 100%);
                 border: 4px solid #8b5a2b; outline: 2px solid #d4af37;
                 border-radius: 16px; color: #f4e8d1;
@@ -1081,30 +1321,30 @@
                     </div>
                     <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
                         ${isBgCapable ? `
-                            <button id="switchToMiniBgBtn" style="background:linear-gradient(to bottom, #7a5230, #4a301a); color:#ffd700; border:1.5px solid #ffd700; padding:6px 11px; border-radius:7px; cursor:pointer; font-family:'Georgia',serif; font-size:12.5px; font-weight:bold;">
+                            <button id="switchToMiniBgBtn" title="Свернуть плеер в компактное окошко внизу слева, чтобы слушать во время прогулки по сайту" style="background:linear-gradient(to bottom, #7a5230, #4a301a); color:#ffd700; border:1.5px solid #ffd700; padding:6px 11px; border-radius:7px; cursor:pointer; font-family:'Georgia',serif; font-size:12.5px; font-weight:bold;">
                                 🔉 В фоновый режим
                             </button>
                         ` : ''}
-                        <button id="modalSettingsToggleBtn" style="background:linear-gradient(to bottom, #6b4423, #3e2410); color:#ffd700; border:1.5px solid #d4af37; padding:6px 12px; border-radius:7px; cursor:pointer; font-family:'Georgia',serif; font-size:13px; font-weight:bold;">
-                            ⚙ Настройки и список ▲
+                        <button id="modalSettingsToggleBtn" title="Скрыть или показать правую панель со списками и Общей папкой" style="background:linear-gradient(to bottom, #6b4423, #3e2410); color:#ffd700; border:1.5px solid #d4af37; padding:6px 12px; border-radius:7px; cursor:pointer; font-family:'Georgia',serif; font-size:13px; font-weight:bold;">
+                            ⚙ Списки и Общая папка ▲
                         </button>
-                        <button id="modalFullscreenToggleBtn" style="background:linear-gradient(to bottom, #2e5cb8, #1b3875); color:#fff; border:1.5px solid #ffd700; padding:6px 13px; border-radius:7px; cursor:pointer; font-family:'Georgia',serif; font-size:13px; font-weight:bold;">
+                        <button id="modalFullscreenToggleBtn" title="Развернуть видео на весь экран" style="background:linear-gradient(to bottom, #2e5cb8, #1b3875); color:#fff; border:1.5px solid #ffd700; padding:6px 13px; border-radius:7px; cursor:pointer; font-family:'Georgia',serif; font-size:13px; font-weight:bold;">
                             ⛶ На весь экран
                         </button>
-                        <button id="closeMediaModalBtn" style="background:linear-gradient(to bottom, #8b0000, #500000); color:#fff; border:1.5px solid #ffd700; padding:6px 16px; border-radius:7px; cursor:pointer; font-family:'Georgia',serif; font-size:13.5px; font-weight:bold;">
+                        <button id="closeMediaModalBtn" title="Закрыть окно плеера" style="background:linear-gradient(to bottom, #8b0000, #500000); color:#fff; border:1.5px solid #ffd700; padding:6px 16px; border-radius:7px; cursor:pointer; font-family:'Georgia',serif; font-size:13.5px; font-weight:bold;">
                             ✖ Закрыть
                         </button>
                     </div>
                 </div>
 
-                <div style="display:grid; grid-template-columns: 1.55fr 1fr; gap:16px; padding:16px 20px; overflow-y:auto; flex:1;" id="mediaModalBodyGrid">
+                <div style="display:grid; grid-template-columns: 1.35fr 1.15fr; gap:16px; padding:14px 18px; overflow-y:auto; flex:1;" id="mediaModalBodyGrid">
                     <!-- Левая часть: окно проигрывателя -->
                     <div style="display:flex; flex-direction:column; justify-content:center;">
                         <div id="mediaPlayerContainer"></div>
                         <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:10px; background:rgba(0,0,0,0.35); padding:8px 12px; border-radius:8px; border:1px solid rgba(212,175,55,0.35); flex-wrap:wrap;">
                             <div style="display:flex; gap:6px;">
-                                <button id="modalPrevTrackBtn" style="background:#5c4033; color:#ffd700; border:1px solid #d4af37; border-radius:6px; padding:5px 12px; cursor:pointer; font-family:'Georgia',serif; font-size:13px; font-weight:bold;">⏮ Предыдущий</button>
-                                <button id="modalNextTrackBtn" style="background:#5c4033; color:#ffd700; border:1px solid #d4af37; border-radius:6px; padding:5px 12px; cursor:pointer; font-family:'Georgia',serif; font-size:13px; font-weight:bold;">Следующий ⏭</button>
+                                <button id="modalPrevTrackBtn" title="Включить предыдущую запись из вашего списка" style="background:#5c4033; color:#ffd700; border:1px solid #d4af37; border-radius:6px; padding:5px 12px; cursor:pointer; font-family:'Georgia',serif; font-size:13px; font-weight:bold;">⏮ Предыдущий</button>
+                                <button id="modalNextTrackBtn" title="Включить следующую запись из вашего списка" style="background:#5c4033; color:#ffd700; border:1px solid #d4af37; border-radius:6px; padding:5px 12px; cursor:pointer; font-family:'Georgia',serif; font-size:13px; font-weight:bold;">Следующий ⏭</button>
                             </div>
                             <div style="display:flex; align-items:center; gap:8px; flex:1; min-width:180px; max-width:280px;">
                                 <span style="font-size:13px; color:#ffd700; font-weight:bold;">🔊 Звук:</span>
@@ -1114,24 +1354,21 @@
                         </div>
                     </div>
 
-                    <!-- Правая часть: Разворачивающаяся панель настроек очереди и временного закрытия файлов -->
-                    <div id="mediaSettingsSidePanel" style="display:flex; flex-direction:column; background:rgba(0,0,0,0.38); border:1.5px solid rgba(212,175,55,0.5); border-radius:10px; padding:12px; max-height:500px; overflow-y:auto;">
-                        <div style="font-weight:bold; color:#ffd700; font-size:15px; margin-bottom:4px;">
-                            ⚙ Настройки списка воспроизведения
+                    <!-- Правая часть: Вкладки «🎵 Мой список» и «📂 Общая папка (по алфавиту)» -->
+                    <div id="mediaSettingsSidePanel" style="display:flex; flex-direction:column; background:rgba(0,0,0,0.42); border:1.5px solid rgba(212,175,55,0.55); border-radius:10px; padding:12px; max-height:580px; overflow-y:auto;">
+                        <!-- Две главные вкладки -->
+                        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; margin-bottom:10px;">
+                            <button type="button" id="tabMyPlaylistBtn" title="Ваш личный список: здесь вы слушаете, меняете порядок и добавляете новые записи"
+                                style="padding:8px 10px; border-radius:8px; cursor:pointer; font-family:'Georgia',serif; font-size:13.5px; font-weight:bold; border:2px solid #ffd700;">
+                                🎵 Мой список
+                            </button>
+                            <button type="button" id="tabSharedFolderBtn" title="Общая папка всех участников (раздельно: Музыка / Песни / Клипы, строго по алфавиту) — можно слушать и скачивать себе"
+                                style="padding:8px 10px; border-radius:8px; cursor:pointer; font-family:'Georgia',serif; font-size:13.5px; font-weight:bold; border:2px solid #50fa7b;">
+                                📂 Общая папка (для всех)
+                            </button>
                         </div>
-                        <div style="font-size:12px; color:#d8c39e; margin-bottom:10px; border-bottom:1px dashed rgba(212,175,55,0.35); padding-bottom:6px;">
-                            • Меняйте очерёдность кнопками <b>⬆ / ⬇</b><br>
-                            • Временно закрывайте надоевшие файлы кнопкой <b>👁 Вкл / 🙈 Скрыт</b>
-                        </div>
-                        <div id="mediaPlaylistContainer" style="display:flex; flex-direction:column; gap:6px; flex:1; overflow-y:auto; padding-right:4px;"></div>
 
-                        <!-- Быстрое добавление своего файла или ссылки -->
-                        <div style="margin-top:10px; padding-top:10px; border-top:1px dashed rgba(212,175,55,0.4); display:flex; flex-direction:column; gap:6px;">
-                            <label style="background:linear-gradient(to bottom, #1f5c33, #123b1d); color:#fff; border:1.5px solid #50fa7b; padding:7px 10px; border-radius:7px; cursor:pointer; font-size:12.5px; font-weight:bold; text-align:center;">
-                                📂 Загрузить свой файл с ПК (.mp4 / .mp3)
-                                <input type="file" accept="video/*,audio/*" style="display:none;" id="localMediaFilePicker">
-                            </label>
-                        </div>
+                        <div id="mediaRightTabBody" style="display:flex; flex-direction:column; flex:1; overflow-y:auto;"></div>
                     </div>
                 </div>
             `;
@@ -1158,7 +1395,7 @@
                 this.modalSettingsOpen = !this.modalSettingsOpen;
                 const btn = document.getElementById('modalSettingsToggleBtn');
                 if (btn) {
-                    btn.innerHTML = `⚙ Настройки и список ${this.modalSettingsOpen ? '▲' : '▼'}`;
+                    btn.innerHTML = `⚙ Списки и Общая папка ${this.modalSettingsOpen ? '▲' : '▼'}`;
                 }
                 this.applyModalLayout();
             };
@@ -1168,6 +1405,7 @@
             };
 
             document.getElementById('modalPrevTrackBtn').onclick = () => {
+                this.activeSharedOverrideItem = null;
                 const prevIdx = this.findNextEnabledIndex(this.activeCategory, this.activeIndex, -1);
                 if (prevIdx !== -1) {
                     this.activeIndex = prevIdx;
@@ -1176,6 +1414,7 @@
             };
 
             document.getElementById('modalNextTrackBtn').onclick = () => {
+                this.activeSharedOverrideItem = null;
                 const nextIdx = this.findNextEnabledIndex(this.activeCategory, this.activeIndex, 1);
                 if (nextIdx !== -1) {
                     this.activeIndex = nextIdx;
@@ -1185,6 +1424,20 @@
 
             document.getElementById('modalVolSlider').oninput = (e) => {
                 this.setVolume(this.activeCategory, e.target.value);
+            };
+
+            document.getElementById('tabMyPlaylistBtn').onclick = () => {
+                this.modalTab = 'my';
+                this.renderModalPlaylistOnly();
+            };
+
+            document.getElementById('tabSharedFolderBtn').onclick = () => {
+                this.modalTab = 'shared';
+                if (SHARED_FOLDER_CATEGORIES.includes(this.activeCategory)) {
+                    this.sharedFolderCat = this.activeCategory;
+                }
+                this.syncFromApi();
+                this.renderModalPlaylistOnly();
             };
 
             document.getElementById('closeMediaModalBtn').onclick = () => {
@@ -1207,24 +1460,12 @@
                 }
             });
 
-            document.getElementById('localMediaFilePicker').onchange = async (ev) => {
-                const file = ev.target.files && ev.target.files[0];
-                if (!file) return;
-                await this.addUploadedFile(this.activeCategory, file);
-                this.activeIndex = 0;
-                this.renderModalContent();
-            };
-
             this.renderModalContent();
             if (this.apiSyncPromise && !this.apiSyncReady) {
                 this.apiSyncPromise.then(() => {
                     if (document.getElementById('gornitsaMediaModal') !== overlay ||
                         this.activeCategory !== openedCategory) return;
-                    const enabledAfterSync = this.getEnabledIndices(this.activeCategory);
-                    if (!enabledAfterSync.includes(this.activeIndex)) {
-                        this.activeIndex = enabledAfterSync.length > 0 ? enabledAfterSync[0] : 0;
-                    }
-                    this.renderModalContent();
+                    this.renderModalPlaylistOnly();
                 });
             }
         },
@@ -1234,14 +1475,16 @@
             const playerBox = document.getElementById('mediaPlayerContainer');
             if (!playerBox) return;
 
-            let currentItem = list[this.activeIndex];
-            if (!currentItem || currentItem.disabled) {
-                const nextEnabled = this.findNextEnabledIndex(this.activeCategory, this.activeIndex, 0);
-                if (nextEnabled !== -1) {
-                    this.activeIndex = nextEnabled;
-                    currentItem = list[this.activeIndex];
-                } else {
-                    currentItem = null;
+            let currentItem = this.activeSharedOverrideItem || list[this.activeIndex];
+            if (!this.activeSharedOverrideItem) {
+                if (!currentItem || currentItem.disabled) {
+                    const nextEnabled = this.findNextEnabledIndex(this.activeCategory, this.activeIndex, 0);
+                    if (nextEnabled !== -1) {
+                        this.activeIndex = nextEnabled;
+                        currentItem = list[this.activeIndex];
+                    } else {
+                        currentItem = null;
+                    }
                 }
             }
 
@@ -1251,6 +1494,7 @@
             if (mediaEl) {
                 mediaEl.volume = this.getVolume(this.activeCategory) / 100;
                 mediaEl.onended = () => {
+                    this.activeSharedOverrideItem = null;
                     const nextIdx = this.findNextEnabledIndex(this.activeCategory, this.activeIndex, 1);
                     if (nextIdx !== -1) {
                         this.activeIndex = nextIdx;
@@ -1260,29 +1504,176 @@
             }
         },
 
-        renderModalPlaylistOnly: function () {
-            const list = this.library[this.activeCategory] || [];
-            const listBox = document.getElementById('mediaPlaylistContainer');
-            if (!listBox) return;
+        updateTabButtonsStyle: function () {
+            const myBtn = document.getElementById('tabMyPlaylistBtn');
+            const shBtn = document.getElementById('tabSharedFolderBtn');
+            if (!myBtn || !shBtn) return;
 
-            listBox.innerHTML = '';
+            if (this.modalTab === 'my') {
+                myBtn.style.background = 'linear-gradient(to bottom, #9b6c1b, #61410b)';
+                myBtn.style.color = '#ffffff';
+                myBtn.style.boxShadow = '0 0 10px rgba(255, 215, 0, 0.55)';
+
+                shBtn.style.background = 'rgba(27, 94, 32, 0.35)';
+                shBtn.style.color = '#bbf7d0';
+                shBtn.style.boxShadow = 'none';
+            } else {
+                shBtn.style.background = 'linear-gradient(to bottom, #1f6e38, #124522)';
+                shBtn.style.color = '#ffffff';
+                shBtn.style.boxShadow = '0 0 10px rgba(80, 250, 123, 0.5)';
+
+                myBtn.style.background = 'rgba(122, 82, 48, 0.35)';
+                myBtn.style.color = '#ffe599';
+                myBtn.style.boxShadow = 'none';
+            }
+        },
+
+        renderModalPlaylistOnly: function () {
+            this.updateTabButtonsStyle();
+            const body = document.getElementById('mediaRightTabBody');
+            if (!body) return;
+
+            if (this.modalTab === 'shared') {
+                this.renderSharedFolderTab(body);
+            } else {
+                this.renderMyPlaylistTab(body);
+            }
+        },
+
+        renderMyPlaylistTab: function (body) {
+            const list = this.library[this.activeCategory] || [];
+            const meta = CATEGORY_META[this.activeCategory] || CATEGORY_META.gramophone;
+            const canShareFolder = SHARED_FOLDER_CATEGORIES.includes(this.activeCategory);
+
+            body.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px; flex-wrap:wrap;">
+                    <span style="font-size:13px; color:#ffd700; font-weight:bold;">
+                        Ваш список (${meta.folderLabel}): ${list.length} шт.
+                    </span>
+                    <button type="button" id="sortMyListAlphaBtn" title="Расставить все записи в вашем списке по алфавиту (А → Я)"
+                        style="background:#3b2312; color:#ffd700; border:1px solid #d4af37; border-radius:6px; padding:3px 9px; cursor:pointer; font-size:12px; font-weight:bold; font-family:'Georgia',serif;">
+                        🔤 По алфавиту (А→Я)
+                    </button>
+                </div>
+
+                <div style="font-size:11.5px; color:#d8c39e; background:rgba(255,255,255,0.04); padding:6px 8px; border-radius:6px; margin-bottom:8px; border-left:3px solid #d4af37;">
+                    💡 Нажмите на название, чтобы включить. Кнопки <b>⬆/⬇</b> меняют очередь, а <b>👁 Вкл / 🙈 Скрыт</b> временно отключают надоевшую запись.
+                </div>
+
+                <div id="myPlaylistItemsBox" style="display:flex; flex-direction:column; gap:5px; max-height:220px; overflow-y:auto; padding-right:4px; margin-bottom:10px;"></div>
+
+                <!-- Форма добавления новой ссылки или файла с ПК -->
+                <div style="padding:10px; background:rgba(255, 248, 230, 0.06); border:1.5px solid rgba(212,175,55,0.45); border-radius:9px; display:flex; flex-direction:column; gap:7px;">
+                    <div style="font-size:13px; font-weight:bold; color:#ffd700;">
+                        ➕ Добавить в «${meta.folderLabel}»
+                    </div>
+
+                    <input type="text" id="newMediaTitleInput" placeholder="Название (например: Ирина Круг — Снег)"
+                        title="Введите понятное название, чтобы запись было легко найти по алфавиту"
+                        style="width:100%; box-sizing:border-box; padding:6px 9px; border-radius:6px; border:1px solid #d4af37; background:#fffdf7; color:#000000; font-family:'Georgia',serif; font-size:13px;">
+
+                    <input type="url" id="newMediaUrlInput" placeholder="Вставьте ссылку (YouTube, .mp3, .mp4 или другой сайт)"
+                        title="Поддерживаются ссылки с YouTube (watch, youtu.be, shorts), прямые ссылки .mp3/.mp4, Archive.org, Pexels и др."
+                        style="width:100%; box-sizing:border-box; padding:6px 9px; border-radius:6px; border:1px solid #d4af37; background:#fffdf7; color:#000000; font-family:'Georgia',serif; font-size:13px;">
+
+                    ${canShareFolder ? `
+                        <div style="display:flex; flex-direction:column; gap:4px; background:rgba(0,0,0,0.32); padding:7px 9px; border-radius:7px; border:1px solid rgba(212,175,55,0.3);">
+                            <label style="display:flex; align-items:flex-start; gap:7px; cursor:pointer; font-size:12px; color:#bbf7d0;"
+                                title="Ссылка добавится в ваш личный список И автоматически попадёт в Общую папку (по алфавиту), чтобы другие участники тоже могли слушать и скачивать">
+                                <input type="radio" name="mediaShareMode" value="shared" checked style="margin-top:2px; accent-color:#22c55e;">
+                                <span><b>🌐 Себе и в Общую папку</b> — слушать самому и поделиться со всеми (попадёт в общую папку «${meta.folderLabel}» по алфавиту)</span>
+                            </label>
+                            <label style="display:flex; align-items:flex-start; gap:7px; cursor:pointer; font-size:12px; color:#ffe599;"
+                                title="Ссылка сохранится ТОЛЬКО в вашем личном списке. В Общую папку для других она отправлена не будет">
+                                <input type="radio" name="mediaShareMode" value="private" style="margin-top:2px; accent-color:#ffd700;">
+                                <span><b>🔒 Только себе</b> — сохранить только в свой личный список (без отправки в Общую папку)</span>
+                            </label>
+                        </div>
+                    ` : ''}
+
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <button type="button" id="addMediaLinkBtn" title="Сохранить ссылку и сразу включить в плеере"
+                            style="flex:1; min-width:140px; background:linear-gradient(to bottom, #9b6c1b, #61410b); color:#fff; border:1.5px solid #ffd700; padding:7px 10px; border-radius:7px; cursor:pointer; font-family:'Georgia',serif; font-size:13px; font-weight:bold;">
+                            ✅ Добавить ссылку
+                        </button>
+                        <label title="Загрузить аудио (.mp3) или видео (.mp4) файл с вашего компьютера (хранится только у вас в браузере)"
+                            style="flex:1; min-width:140px; background:linear-gradient(to bottom, #1f5c33, #123b1d); color:#fff; border:1.5px solid #50fa7b; padding:7px 10px; border-radius:7px; cursor:pointer; font-size:12.5px; font-weight:bold; text-align:center;">
+                            📂 Файл с ПК (только себе)
+                            <input type="file" accept="video/*,audio/*" style="display:none;" id="localMediaFilePicker">
+                        </label>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('sortMyListAlphaBtn').onclick = () => {
+                this.sortCategoryAlphabetically(this.activeCategory);
+                this.renderModalPlaylistOnly();
+                this.showToast('🔤 Ваш список отсортирован по алфавиту');
+            };
+
+            document.getElementById('addMediaLinkBtn').onclick = () => {
+                const titleInput = document.getElementById('newMediaTitleInput');
+                const urlInput = document.getElementById('newMediaUrlInput');
+                const rawUrl = (urlInput.value || '').trim();
+                const rawTitle = (titleInput.value || '').trim();
+
+                if (!rawUrl) {
+                    this.showToast('⚠️ Вставьте ссылку в поле выше.', true);
+                    urlInput.focus();
+                    return;
+                }
+                if (!/^https?:\/\//i.test(rawUrl)) {
+                    this.showToast('⚠️ Ссылка должна начинаться с http:// или https://', true);
+                    urlInput.focus();
+                    return;
+                }
+
+                const modeEl = document.querySelector('input[name="mediaShareMode"]:checked');
+                const shareToCommon = canShareFolder ? (!modeEl || modeEl.value === 'shared') : false;
+                const finalTitle = rawTitle || this.buildDefaultTitleFromUrl(rawUrl, this.activeCategory);
+
+                this.addItem(this.activeCategory, finalTitle, rawUrl, null, {
+                    shareToCommonFolder: shareToCommon
+                });
+                this.activeSharedOverrideItem = null;
+                this.activeIndex = 0;
+                this.renderModalContent();
+
+                if (shareToCommon) {
+                    this.showToast(`✅ Добавлено вам и отправлено в Общую папку (${meta.folderLabel})`);
+                } else {
+                    this.showToast('🔒 Добавлено только в ваш личный список');
+                }
+            };
+
+            document.getElementById('localMediaFilePicker').onchange = async (ev) => {
+                const file = ev.target.files && ev.target.files[0];
+                if (!file) return;
+                const titleInput = document.getElementById('newMediaTitleInput');
+                const customTitle = titleInput ? (titleInput.value || '').trim() : '';
+                await this.addUploadedFile(this.activeCategory, file, customTitle);
+                this.activeSharedOverrideItem = null;
+                this.activeIndex = 0;
+                this.renderModalContent();
+                this.showToast('📂 Файл с компьютера сохранён в ваш личный список');
+            };
+
+            const listBox = document.getElementById('myPlaylistItemsBox');
             if (list.length === 0) {
-                const emptyMessage = document.createElement('div');
-                emptyMessage.textContent = 'Плейлист пока пуст';
-                emptyMessage.style.cssText = 'padding:12px 8px; color:#ffe599; text-align:center; font-size:13px;';
-                listBox.appendChild(emptyMessage);
+                listBox.innerHTML = `<div style="padding:14px 8px; color:#ffe599; text-align:center; font-size:13px;">Список пуст. Добавьте ссылку ниже или скачайте из «📂 Общая папка».</div>`;
                 return;
             }
+
             list.forEach((item, idx) => {
-                const isAct = (idx === this.activeIndex && !item.disabled);
+                const isAct = (!this.activeSharedOverrideItem && idx === this.activeIndex && !item.disabled);
                 const row = document.createElement('div');
                 row.style.cssText = `
-                    padding: 8px 10px; border-radius: 7px;
+                    padding: 7px 9px; border-radius: 7px;
                     background: ${isAct ? 'linear-gradient(to right, #7a5230, #4a301a)' : 'rgba(255,255,255,0.06)'};
                     border: 1px solid ${isAct ? '#ffd700' : 'rgba(212,175,55,0.25)'};
                     color: ${isAct ? '#fff' : '#f4e8d1'};
                     opacity: ${item.disabled ? '0.52' : '1'};
-                    font-size: 13.5px; display: flex; justify-content: space-between; align-items: center; gap: 6px;
+                    font-size: 13px; display: flex; justify-content: space-between; align-items: center; gap: 5px;
                 `;
 
                 const titlePart = document.createElement('div');
@@ -1292,24 +1683,27 @@
                 `;
                 const badge = item.source === 'builtin' ? '🎻' : (item.source === 'youtube' ? '🎬' : '🎞');
                 titlePart.textContent = `${idx + 1}. ${badge} ${item.title}`;
-                titlePart.title = item.disabled ? 'Временно закрыт (нажмите 🙈 справа, чтобы включить)' : 'Нажмите для воспроизведения';
+                titlePart.title = item.disabled
+                    ? 'Временно закрыт (нажмите 🙈 справа, чтобы включить)'
+                    : `${item.title} — нажмите для воспроизведения`;
                 titlePart.onclick = () => {
                     if (item.disabled) {
                         item.disabled = false;
                         this.save();
                     }
+                    this.activeSharedOverrideItem = null;
                     this.activeIndex = idx;
                     this.renderModalContent();
                 };
 
                 const btnGroup = document.createElement('div');
-                btnGroup.style.cssText = 'display:flex; gap:4px; flex-shrink:0; align-items:center;';
+                btnGroup.style.cssText = 'display:flex; gap:3px; flex-shrink:0; align-items:center;';
 
                 const upBtn = document.createElement('button');
                 upBtn.textContent = '⬆';
                 upBtn.title = 'Переместить выше';
                 upBtn.disabled = (idx === 0);
-                upBtn.style.cssText = 'background:#3b2312; color:#ffd700; border:1px solid #8b5a2b; border-radius:5px; padding:2px 6px; cursor:pointer; font-size:11.5px;';
+                upBtn.style.cssText = 'background:#3b2312; color:#ffd700; border:1px solid #8b5a2b; border-radius:4px; padding:2px 5px; cursor:pointer; font-size:11px;';
                 upBtn.onclick = (e) => {
                     e.stopPropagation();
                     if (this.moveItem(this.activeCategory, idx, -1)) {
@@ -1321,7 +1715,7 @@
                 downBtn.textContent = '⬇';
                 downBtn.title = 'Переместить ниже';
                 downBtn.disabled = (idx === list.length - 1);
-                downBtn.style.cssText = 'background:#3b2312; color:#ffd700; border:1px solid #8b5a2b; border-radius:5px; padding:2px 6px; cursor:pointer; font-size:11.5px;';
+                downBtn.style.cssText = 'background:#3b2312; color:#ffd700; border:1px solid #8b5a2b; border-radius:4px; padding:2px 5px; cursor:pointer; font-size:11px;';
                 downBtn.onclick = (e) => {
                     e.stopPropagation();
                     if (this.moveItem(this.activeCategory, idx, 1)) {
@@ -1332,12 +1726,12 @@
                 const disableBtn = document.createElement('button');
                 disableBtn.innerHTML = item.disabled ? '🙈 Скрыт' : '👁 Вкл';
                 disableBtn.title = item.disabled
-                    ? 'Файл временно закрыт (надоел) — нажмите, чтобы снова включить его в очередь'
-                    : 'Временно закрыть файл (пока надоел, пропускать при проигрывании)';
+                    ? 'Нажмите, чтобы снова включить запись в очередь'
+                    : 'Временно скрыть (пропускать при проигрывании)';
                 disableBtn.style.cssText = `
                     background: ${item.disabled ? '#520f04' : '#1b5e20'};
                     color: ${item.disabled ? '#ffccbc' : '#fff'};
-                    border: 1px solid #d4af37; border-radius: 5px; padding: 2px 7px; cursor: pointer; font-size: 11.5px;
+                    border: 1px solid #d4af37; border-radius: 4px; padding: 2px 6px; cursor: pointer; font-size: 11px;
                 `;
                 disableBtn.onclick = (e) => {
                     e.stopPropagation();
@@ -1351,13 +1745,247 @@
                     }
                 };
 
+                const delBtn = document.createElement('button');
+                delBtn.textContent = '🗑';
+                delBtn.title = 'Удалить из вашего личного списка';
+                delBtn.style.cssText = 'background:#4a1212; color:#ffb4ab; border:1px solid #8b5a2b; border-radius:4px; padding:2px 5px; cursor:pointer; font-size:11px;';
+                delBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    this.removeItem(this.activeCategory, idx);
+                    if (this.activeIndex >= (this.library[this.activeCategory] || []).length) {
+                        this.activeIndex = 0;
+                    }
+                    this.renderModalContent();
+                };
+
                 btnGroup.appendChild(upBtn);
                 btnGroup.appendChild(downBtn);
                 btnGroup.appendChild(disableBtn);
+                btnGroup.appendChild(delBtn);
 
                 row.appendChild(titlePart);
                 row.appendChild(btnGroup);
                 listBox.appendChild(row);
+            });
+        },
+
+        buildDefaultTitleFromUrl: function (url, category) {
+            const meta = CATEGORY_META[category] || CATEGORY_META.gramophone;
+            try {
+                const u = new URL(url);
+                const lastSeg = decodeURIComponent(u.pathname.split('/').filter(Boolean).pop() || '');
+                if (lastSeg && !/^(watch|shorts|embed)$/i.test(lastSeg)) {
+                    return lastSeg.replace(/\.[^/.]+$/, '').replace(/[-_]+/g, ' ');
+                }
+                const v = u.searchParams.get('v');
+                if (v) return `${meta.folderLabel} (YouTube: ${v})`;
+                return `${meta.folderLabel} — ${u.hostname}`;
+            } catch (e) {
+                return `${meta.folderLabel} — Запись`;
+            }
+        },
+
+        matchesLetterGroup: function (title, groupCode) {
+            if (!groupCode || groupCode === 'ALL') return true;
+            const first = String(title || '').trim().charAt(0).toUpperCase();
+            if (!first) return false;
+            if (groupCode === 'A-Z') return /^[A-Z0-9]/.test(first);
+            const ranges = {
+                'А-Ж': /^[АБВГДЕЁЖ]/,
+                'З-О': /^[ЗИЙКЛМНО]/,
+                'П-Ф': /^[ПРСТУФ]/,
+                'Х-Я': /^[ХЦЧШЩЪЫЬЭЮЯ]/
+            };
+            const rx = ranges[groupCode];
+            return rx ? rx.test(first) : true;
+        },
+
+        renderSharedFolderTab: function (body) {
+            const folderCat = this.sharedFolderCat || 'gramophone';
+            const allShared = (this.sharedLibrary[folderCat] || []).slice().sort(compareByAlphabet);
+            const q = (this.sharedSearchQuery || '').trim().toLowerCase();
+            const letterFilter = this.sharedLetterFilter || 'ALL';
+
+            const filtered = allShared.filter(item => {
+                if (q && !String(item.title || '').toLowerCase().includes(q)) return false;
+                if (!this.matchesLetterGroup(item.title, letterFilter)) return false;
+                return true;
+            });
+
+            body.innerHTML = `
+                <!-- 3 раздельные общие папки: Музыка / Песни / Клипы -->
+                <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:5px; margin-bottom:8px;">
+                    ${SHARED_FOLDER_CATEGORIES.map(catKey => {
+                        const m = CATEGORY_META[catKey];
+                        const count = (this.sharedLibrary[catKey] || []).length;
+                        const active = (catKey === folderCat);
+                        return `
+                            <button type="button" class="gsc-shared-cat-btn" data-cat="${catKey}"
+                                title="Открыть общую папку «${m.folderLabel}» (все записи по алфавиту)"
+                                style="padding:6px 6px; border-radius:7px; cursor:pointer; font-family:'Georgia',serif; font-size:12.5px; font-weight:bold;
+                                background:${active ? '#ffe599' : 'rgba(255,255,255,0.08)'};
+                                color:${active ? '#000000' : '#f4e8d1'};
+                                border:1.5px solid ${active ? '#ffd700' : 'rgba(212,175,55,0.35)'};">
+                                ${m.folderLabel} (${count})
+                            </button>
+                        `;
+                    }).join('')}
+                </div>
+
+                <div style="font-size:11.5px; color:#bbf7d0; background:rgba(27,94,32,0.28); padding:6px 9px; border-radius:6px; margin-bottom:8px; border-left:3px solid #50fa7b; line-height:1.45;">
+                    📂 <b>Общая папка (по алфавиту А → Я):</b> сюда попадают все записи, которыми поделились участники.<br>
+                    Нажмите <b>▶</b> чтобы послушать/посмотреть, <b>⬇ Себе</b> — забрать в свой список, <b>🔗 / 💾</b> — скопировать или скачать ссылку.
+                </div>
+
+                <!-- Поиск и быстрый алфавитный указатель -->
+                <div style="display:flex; gap:6px; margin-bottom:6px; align-items:center;">
+                    <input type="text" id="sharedFolderSearchInput" value="${this.sharedSearchQuery.replace(/"/g, '&quot;')}"
+                        placeholder="🔍 Поиск по названию в папке..."
+                        title="Введите слово или первые буквы названия"
+                        style="flex:1; padding:5px 9px; border-radius:6px; border:1px solid #d4af37; background:#fffdf7; color:#000000; font-family:'Georgia',serif; font-size:12.5px;">
+                    <button type="button" id="sharedRefreshBtn" title="Обновить список из Общей папки"
+                        style="background:#3b2312; color:#ffd700; border:1px solid #d4af37; border-radius:6px; padding:5px 8px; cursor:pointer; font-size:12px;">🔄</button>
+                </div>
+
+                <div style="display:flex; gap:4px; flex-wrap:wrap; margin-bottom:8px;">
+                    ${['ALL', 'А-Ж', 'З-О', 'П-Ф', 'Х-Я', 'A-Z'].map(code => {
+                        const isSel = (letterFilter === code);
+                        const label = code === 'ALL' ? 'Все (А-Я)' : code;
+                        return `
+                            <button type="button" class="gsc-letter-btn" data-letter="${code}"
+                                title="Показать записи на буквы: ${label}"
+                                style="padding:2px 7px; border-radius:5px; cursor:pointer; font-size:11px; font-weight:bold;
+                                background:${isSel ? '#ffd700' : 'rgba(255,255,255,0.08)'};
+                                color:${isSel ? '#000000' : '#f4e8d1'};
+                                border:1px solid rgba(212,175,55,0.4);">
+                                ${label}
+                            </button>
+                        `;
+                    }).join('')}
+                </div>
+
+                <div id="sharedFolderItemsBox" style="display:flex; flex-direction:column; gap:6px; max-height:330px; overflow-y:auto; padding-right:4px;"></div>
+            `;
+
+            body.querySelectorAll('.gsc-shared-cat-btn').forEach(btn => {
+                btn.onclick = () => {
+                    this.sharedFolderCat = btn.getAttribute('data-cat');
+                    this.sharedLetterFilter = 'ALL';
+                    this.renderSharedFolderTab(body);
+                };
+            });
+
+            body.querySelectorAll('.gsc-letter-btn').forEach(btn => {
+                btn.onclick = () => {
+                    this.sharedLetterFilter = btn.getAttribute('data-letter');
+                    this.renderSharedFolderTab(body);
+                };
+            });
+
+            const searchInput = document.getElementById('sharedFolderSearchInput');
+            if (searchInput) {
+                searchInput.oninput = (e) => {
+                    this.sharedSearchQuery = e.target.value;
+                    this.renderSharedFolderTab(body);
+                    const restored = document.getElementById('sharedFolderSearchInput');
+                    if (restored) {
+                        restored.focus();
+                        restored.setSelectionRange(restored.value.length, restored.value.length);
+                    }
+                };
+            }
+
+            const refreshBtn = document.getElementById('sharedRefreshBtn');
+            if (refreshBtn) {
+                refreshBtn.onclick = async () => {
+                    await this.syncFromApi();
+                    this.renderSharedFolderTab(body);
+                    this.showToast('🔄 Общая папка обновлена');
+                };
+            }
+
+            const itemsBox = document.getElementById('sharedFolderItemsBox');
+            if (filtered.length === 0) {
+                itemsBox.innerHTML = `<div style="padding:18px 10px; color:#ffe599; text-align:center; font-size:13px;">В этой папке по выбранному фильтру пока нет записей.</div>`;
+                return;
+            }
+
+            filtered.forEach((item, idx) => {
+                const alreadyMine = this.isUrlInMyList(folderCat, item.url);
+                const isPlayingNow = Boolean(this.activeSharedOverrideItem && this.activeSharedOverrideItem.url === item.url);
+                const badge = item.source === 'builtin' ? '🎻' : (item.source === 'youtube' ? '🎬' : '🎞');
+
+                const row = document.createElement('div');
+                row.style.cssText = `
+                    padding: 7px 9px; border-radius: 7px;
+                    background: ${isPlayingNow ? 'linear-gradient(to right, #1f6e38, #124522)' : 'rgba(255,255,255,0.06)'};
+                    border: 1px solid ${isPlayingNow ? '#50fa7b' : 'rgba(212,175,55,0.28)'};
+                    color: #f4e8d1; font-size: 13px;
+                    display: flex; flex-direction: column; gap: 5px;
+                `;
+
+                const topLine = document.createElement('div');
+                topLine.style.cssText = 'display:flex; align-items:center; justify-content:space-between; gap:6px;';
+
+                const titleEl = document.createElement('div');
+                titleEl.style.cssText = 'flex:1; font-weight:bold; color:#fffdf7; cursor:pointer; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;';
+                titleEl.textContent = `${idx + 1}. ${badge} ${item.title}`;
+                titleEl.title = `${item.title}\nНажмите, чтобы прослушать или посмотреть прямо сейчас`;
+                titleEl.onclick = () => {
+                    this.activeSharedOverrideItem = item;
+                    this.renderModalPlayerOnly();
+                    this.renderSharedFolderTab(body);
+                };
+
+                topLine.appendChild(titleEl);
+
+                const actionsLine = document.createElement('div');
+                actionsLine.style.cssText = 'display:flex; gap:5px; flex-wrap:wrap; align-items:center;';
+
+                const playBtn = document.createElement('button');
+                playBtn.textContent = isPlayingNow ? '🔊 Играет' : '▶ Слушать';
+                playBtn.title = 'Прослушать или посмотреть эту запись прямо сейчас в плеере';
+                playBtn.style.cssText = 'background:#4a2c14; color:#ffd700; border:1px solid #d4af37; border-radius:5px; padding:3px 8px; cursor:pointer; font-size:11.5px; font-weight:bold;';
+                playBtn.onclick = () => {
+                    this.activeSharedOverrideItem = item;
+                    this.renderModalPlayerOnly();
+                    this.renderSharedFolderTab(body);
+                };
+
+                const takeBtn = document.createElement('button');
+                takeBtn.textContent = alreadyMine ? '✅ В моём списке' : '⬇ Скачать себе';
+                takeBtn.title = alreadyMine
+                    ? 'Эта запись уже добавлена в ваш личный список'
+                    : 'Добавить эту запись в ваш личный список для постоянного прослушивания';
+                takeBtn.style.cssText = alreadyMine
+                    ? 'background:rgba(80,250,123,0.18); color:#bbf7d0; border:1px solid #50fa7b; border-radius:5px; padding:3px 8px; cursor:pointer; font-size:11.5px;'
+                    : 'background:#1b5e20; color:#ffffff; border:1px solid #50fa7b; border-radius:5px; padding:3px 8px; cursor:pointer; font-size:11.5px; font-weight:bold;';
+                takeBtn.onclick = () => {
+                    if (this.downloadFromSharedToMine(folderCat, item)) {
+                        this.renderSharedFolderTab(body);
+                    }
+                };
+
+                const copyBtn = document.createElement('button');
+                copyBtn.textContent = '🔗 Ссылка';
+                copyBtn.title = 'Скопировать ссылку в буфер обмена';
+                copyBtn.style.cssText = 'background:#2b3a55; color:#e0ecff; border:1px solid #8ab4f8; border-radius:5px; padding:3px 8px; cursor:pointer; font-size:11.5px;';
+                copyBtn.onclick = () => this.copyLinkToClipboard(item);
+
+                const dlBtn = document.createElement('button');
+                dlBtn.textContent = '💾 Скачать';
+                dlBtn.title = 'Скачать медиафайл или текстовый файл со ссылкой на компьютер';
+                dlBtn.style.cssText = 'background:#5c3512; color:#ffe599; border:1px solid #d4af37; border-radius:5px; padding:3px 8px; cursor:pointer; font-size:11.5px;';
+                dlBtn.onclick = () => this.downloadItemOrLinkFile(item);
+
+                actionsLine.appendChild(playBtn);
+                actionsLine.appendChild(takeBtn);
+                actionsLine.appendChild(copyBtn);
+                actionsLine.appendChild(dlBtn);
+
+                row.appendChild(topLine);
+                row.appendChild(actionsLine);
+                itemsBox.appendChild(row);
             });
         },
 
