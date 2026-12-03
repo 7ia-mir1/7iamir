@@ -1410,27 +1410,27 @@
             `;
 
             win.innerHTML = `
-                <div style="padding:12px 20px; background:linear-gradient(to bottom, #422611, #241307); border-bottom:2px solid #d4af37; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-                    <div>
-                        <div style="font-size:20px; font-weight:bold; color:#ffd700;">${meta.title}</div>
-                        <div style="font-size:13px; color:#e0cba8; margin-top:2px;">${meta.subtitle}</div>
+                <div style="padding:10px 16px; background:linear-gradient(to bottom, #422611, #241307); border-bottom:2px solid #d4af37; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                    <div style="min-width:0; flex:1 1 240px;">
+                        <div style="font-size:18px; font-weight:bold; color:#ffd700; line-height:1.2;">${meta.title}</div>
+                        <div style="font-size:12px; color:#e0cba8; margin-top:2px; line-height:1.25;">${meta.subtitle}</div>
                     </div>
-                    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                    <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; flex-shrink:0;">
                         ${isBgCapable ? `
-                            <button id="switchToMiniBgBtn" title="Свернуть плеер в компактное окошко внизу слева, чтобы слушать во время прогулки по сайту" style="background:linear-gradient(to bottom, #7a5230, #4a301a); color:#ffd700; border:1.5px solid #ffd700; padding:6px 11px; border-radius:7px; cursor:pointer; font-family:'Georgia',serif; font-size:12.5px; font-weight:bold;">
-                                🔉 В фоновый режим
+                            <button id="switchToMiniBgBtn" title="Свернуть плеер в компактное окошко внизу слева, чтобы слушать во время прогулки по сайту" style="background:linear-gradient(to bottom, #7a5230, #4a301a); color:#ffd700; border:1.5px solid #ffd700; padding:5px 9px; border-radius:7px; cursor:pointer; font-family:'Georgia',serif; font-size:11.5px; font-weight:bold; white-space:nowrap;">
+                                🔉 В фон
                             </button>
                         ` : ''}
-                        <button id="modalSettingsToggleBtn" title="Скрыть или показать правую панель со списками и Общей папкой" style="background:linear-gradient(to bottom, #6b4423, #3e2410); color:#ffd700; border:1.5px solid #d4af37; padding:6px 12px; border-radius:7px; cursor:pointer; font-family:'Georgia',serif; font-size:13px; font-weight:bold;">
-                            ⚙ Списки и Общая папка ▲
+                        <button id="modalSettingsToggleBtn" title="Скрыть или показать правую панель со списками и Общей папкой" style="background:linear-gradient(to bottom, #6b4423, #3e2410); color:#ffd700; border:1.5px solid #d4af37; padding:5px 10px; border-radius:7px; cursor:pointer; font-family:'Georgia',serif; font-size:11.5px; font-weight:bold; white-space:nowrap;">
+                            ⚙ Списки и папка ▲
                         </button>
-                        <button id="modalFullscreenToggleBtn" title="Развернуть видео на весь экран" style="background:linear-gradient(to bottom, #2e5cb8, #1b3875); color:#fff; border:1.5px solid #ffd700; padding:6px 13px; border-radius:7px; cursor:pointer; font-family:'Georgia',serif; font-size:13px; font-weight:bold;">
-                            ⛶ На весь экран
+                        <button id="modalFullscreenToggleBtn" title="Развернуть видео на весь экран" style="background:linear-gradient(to bottom, #2e5cb8, #1b3875); color:#fff; border:1.5px solid #ffd700; padding:5px 10px; border-radius:7px; cursor:pointer; font-family:'Georgia',serif; font-size:11.5px; font-weight:bold; white-space:nowrap;">
+                            ⛶ Весь экран
                         </button>
-                        <button id="modalMediaHelpBtn" title="Справка: откуда брать ссылки и файлы, способы скачивания и ограничения" style="background:linear-gradient(to bottom, #ffd700, #d4af37); color:#000000; border:2px solid #fffdf7; width:34px; height:34px; border-radius:50%; cursor:pointer; font-family:Arial,sans-serif; font-size:18px; font-weight:bold; display:inline-flex; align-items:center; justify-content:center; box-shadow:0 0 10px rgba(255,215,0,0.55);">
+                        <button id="modalMediaHelpBtn" title="Справка: откуда брать ссылки и файлы, способы скачивания и ограничения" style="background:linear-gradient(to bottom, #ffd700, #d4af37); color:#000000; border:2px solid #fffdf7; width:30px; height:30px; border-radius:50%; cursor:pointer; font-family:Arial,sans-serif; font-size:16px; font-weight:bold; display:inline-flex; align-items:center; justify-content:center; box-shadow:0 0 8px rgba(255,215,0,0.55); flex-shrink:0;">
                             ?
                         </button>
-                        <button id="closeMediaModalBtn" title="Закрыть окно плеера" style="background:linear-gradient(to bottom, #8b0000, #500000); color:#fff; border:1.5px solid #ffd700; padding:6px 16px; border-radius:7px; cursor:pointer; font-family:'Georgia',serif; font-size:13.5px; font-weight:bold;">
+                        <button id="closeMediaModalBtn" title="Закрыть окно плеера" style="background:linear-gradient(to bottom, #8b0000, #500000); color:#fff; border:1.5px solid #ffd700; padding:5px 12px; border-radius:7px; cursor:pointer; font-family:'Georgia',serif; font-size:12px; font-weight:bold; white-space:nowrap;">
                             ✖ Закрыть
                         </button>
                     </div>
