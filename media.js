@@ -757,6 +757,7 @@
             if (u.includes('youtube.com') || u.includes('youtu.be')) return 'youtube';
             if (u.includes('vk.com') || u.includes('vkvideo.ru')) return 'vk';
             if (u.includes('rutube.ru')) return 'rutube';
+            if (u.includes('drive.google.com')) return 'gdrive';
             if (u.includes('pexels.com')) return 'pexels';
             if (u.includes('archive.org')) return 'archive';
             if (u.includes('clipmuz')) return 'clipmuz';
@@ -802,27 +803,118 @@
             return url;
         },
 
-        buildProtectedYouTubeBox: function (url, heightCss, isCompact) {
-            const embedUrl = this.getYouTubeEmbedUrl(url);
+        getVkEmbedUrl: function (url) {
+            try {
+                const uObj = new URL(url);
+                if (uObj.pathname.includes('video_ext.php')) {
+                    uObj.searchParams.set('autoplay', '1');
+                    return uObj.toString();
+                }
+                const fullStr = `${uObj.pathname}${uObj.search}${uObj.hash}`;
+                const m = fullStr.match(/(?:video|clip)(-?\d+)_(\d+)/i);
+                if (m) {
+                    const oid = m[1];
+                    const id = m[2];
+                    const hash = uObj.searchParams.get('hash') || '';
+                    return `https://vk.com/video_ext.php?oid=${oid}&id=${id}&autoplay=1${hash ? '&hash=' + encodeURIComponent(hash) : ''}`;
+                }
+            } catch (e) {
+                const m = String(url).match(/(?:video|clip)(-?\d+)_(\d+)/i);
+                if (m) {
+                    return `https://vk.com/video_ext.php?oid=${m[1]}&id=${m[2]}&autoplay=1`;
+                }
+            }
+            return null;
+        },
+
+        getRutubeEmbedUrl: function (url) {
+            try {
+                const uObj = new URL(url);
+                const pToken = uObj.searchParams.get('p') || '';
+                const m = uObj.pathname.match(/\/(?:play\/embed|video(?:\/private)?|shorts)\/([a-zA-Z0-9]+)/i);
+                if (m && m[1]) {
+                    return `https://rutube.ru/play/embed/${m[1]}/${pToken ? '?p=' + encodeURIComponent(pToken) : ''}`;
+                }
+            } catch (e) {
+                const m = String(url).match(/rutube\.ru\/(?:play\/embed|video(?:\/private)?|shorts)\/([a-zA-Z0-9]+)/i);
+                if (m && m[1]) {
+                    return `https://rutube.ru/play/embed/${m[1]}/`;
+                }
+            }
+            return null;
+        },
+
+        getGoogleDriveEmbedUrl: function (url) {
+            try {
+                const uObj = new URL(url);
+                const m = uObj.pathname.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+                const fileId = (m && m[1]) || uObj.searchParams.get('id') || '';
+                if (fileId) {
+                    return `https://drive.google.com/file/d/${fileId}/preview`;
+                }
+            } catch (e) {}
+            return null;
+        },
+
+        resolveEmbedInfo: function (url) {
+            const clean = String(url || '').trim();
+            const lower = clean.toLowerCase();
+            if (lower.includes('youtube.com') || lower.includes('youtu.be')) {
+                return { type: 'youtube', embedUrl: this.getYouTubeEmbedUrl(clean) };
+            }
+            if (lower.includes('vk.com') || lower.includes('vkvideo.ru')) {
+                const vkUrl = this.getVkEmbedUrl(clean);
+                if (vkUrl) return { type: 'vk', embedUrl: vkUrl };
+            }
+            if (lower.includes('rutube.ru')) {
+                const rtUrl = this.getRutubeEmbedUrl(clean);
+                if (rtUrl) return { type: 'rutube', embedUrl: rtUrl };
+            }
+            if (lower.includes('drive.google.com')) {
+                const gdUrl = this.getGoogleDriveEmbedUrl(clean);
+                if (gdUrl) return { type: 'gdrive', embedUrl: gdUrl };
+            }
+            return null;
+        },
+
+        buildProtectedEmbedBox: function (embedInfo, heightCss, isCompact) {
             const boxStyle = heightCss
                 ? `position:relative; width:100%; height:${heightCss}; background:#000; border-radius:10px; overflow:hidden; border:2px solid #d4af37;`
                 : `position:relative; width:100%; padding-top:56.25%; background:#000; border-radius:10px; overflow:hidden; border:2px solid #d4af37;`;
 
+            if (embedInfo.type === 'youtube') {
+                return `
+                    <div class="gornitsa-video-stage" style="${boxStyle}">
+                        <iframe class="gornitsa-yt-iframe" src="${embedInfo.embedUrl}"
+                            style="position:absolute; inset:0; width:100%; height:100%; border:0;"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                            allowfullscreen
+                            sandbox="allow-scripts allow-same-origin allow-presentation"></iframe>
+                        <div title="Просмотр внутри окна Сказочной Горницы"
+                            style="position:absolute; top:0; left:0; right:0; height:${isCompact ? '34px' : '54px'}; z-index:4; background:transparent; cursor:default;"
+                            onclick="event.stopPropagation(); event.preventDefault();"></div>
+                        <div title="Переход на внешний сайт отключён"
+                            style="position:absolute; bottom:0; right:42px; width:115px; height:42px; z-index:4; background:transparent; cursor:default;"
+                            onclick="event.stopPropagation(); event.preventDefault();"></div>
+                    </div>
+                `;
+            }
+
             return `
                 <div class="gornitsa-video-stage" style="${boxStyle}">
-                    <iframe class="gornitsa-yt-iframe" src="${embedUrl}"
+                    <iframe class="gornitsa-ext-iframe" src="${embedInfo.embedUrl}"
                         style="position:absolute; inset:0; width:100%; height:100%; border:0;"
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-                        allowfullscreen
-                        sandbox="allow-scripts allow-same-origin allow-presentation"></iframe>
+                        allow="autoplay; encrypted-media; fullscreen; picture-in-picture; screen-wake-lock"
+                        allowfullscreen></iframe>
                     <div title="Просмотр внутри окна Сказочной Горницы"
-                        style="position:absolute; top:0; left:0; right:0; height:${isCompact ? '34px' : '54px'}; z-index:4; background:transparent; cursor:default;"
-                        onclick="event.stopPropagation(); event.preventDefault();"></div>
-                    <div title="Переход на внешний сайт отключён"
-                        style="position:absolute; bottom:0; right:42px; width:115px; height:42px; z-index:4; background:transparent; cursor:default;"
+                        style="position:absolute; top:0; left:0; right:0; height:${isCompact ? '26px' : '40px'}; z-index:4; background:transparent; cursor:default;"
                         onclick="event.stopPropagation(); event.preventDefault();"></div>
                 </div>
             `;
+        },
+
+        buildProtectedYouTubeBox: function (url, heightCss, isCompact) {
+            return this.buildProtectedEmbedBox({ type: 'youtube', embedUrl: this.getYouTubeEmbedUrl(url) }, heightCss, isCompact);
         },
 
         // Фоновый мини-плеер для Граммофона (Музыка), Кота Баюна (Песни) и Зеркала (Клипы)
@@ -886,8 +978,9 @@
                         <button id="bgPauseSynthBtn" style="background:#4a2c14; color:#ffd700; border:1px solid #d4af37; border-radius:5px; padding:3px 10px; cursor:pointer; font-size:12px; font-family:'Georgia',serif;">⏸ Пауза</button>
                     </div>
                 `;
-            } else if (url.includes('youtube.com') || url.includes('youtu.be')) {
-                engineHTML = `<div style="margin-top:8px;">${this.buildProtectedYouTubeBox(url, this.bgCategory === 'mirror' ? '210px' : '120px', true)}</div>`;
+            } else if (this.resolveEmbedInfo(url)) {
+                const embedInfo = this.resolveEmbedInfo(url);
+                engineHTML = `<div style="margin-top:8px;">${this.buildProtectedEmbedBox(embedInfo, this.bgCategory === 'mirror' ? '210px' : '120px', true)}</div>`;
             } else {
                 const fullUrl = (url.startsWith('http') || url.startsWith('data:') || url.startsWith('blob:'))
                     ? url : (BEGET_SERVER_BASE_URL + url);
@@ -1166,10 +1259,11 @@
                 `;
             }
 
-            if (url.includes('youtube.com') || url.includes('youtu.be')) {
+            const embedInfo = this.resolveEmbedInfo(url);
+            if (embedInfo) {
                 const heightCss = this.isModalFullscreen ? 'calc(100vh - 135px)' : null;
                 return `
-                    ${this.buildProtectedYouTubeBox(url, heightCss, false)}
+                    ${this.buildProtectedEmbedBox(embedInfo, heightCss, false)}
                     <div style="margin-top:8px; font-size:13px; color:#ffd700; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
                         <span>▶ Сейчас играет в окне: <b>${item.title}</b></span>
                         <div style="display:flex; gap:8px; align-items:center;">
@@ -1572,8 +1666,8 @@
                         title="Введите понятное название, чтобы запись было легко найти по алфавиту"
                         style="width:100%; box-sizing:border-box; padding:6px 9px; border-radius:6px; border:1px solid #d4af37; background:#fffdf7; color:#000000; font-family:'Georgia',serif; font-size:13px;">
 
-                    <input type="url" id="newMediaUrlInput" placeholder="Вставьте ссылку (YouTube, .mp3, .mp4 или другой сайт)"
-                        title="Поддерживаются ссылки с YouTube (watch, youtu.be, shorts), прямые ссылки .mp3/.mp4, Archive.org, Pexels и др."
+                    <input type="url" id="newMediaUrlInput" placeholder="Вставьте ссылку (YouTube, ВК Видео, Rutube, .mp3, .mp4)"
+                        title="Поддерживаются ссылки с YouTube, ВК Видео (vk.com / vkvideo.ru), Rutube, Google Диска и прямые ссылки .mp3 / .mp4"
                         style="width:100%; box-sizing:border-box; padding:6px 9px; border-radius:6px; border:1px solid #d4af37; background:#fffdf7; color:#000000; font-family:'Georgia',serif; font-size:13px;">
 
                     ${canShareFolder ? `
@@ -1681,7 +1775,7 @@
                     flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer;
                     text-decoration: ${item.disabled ? 'line-through' : 'none'};
                 `;
-                const badge = item.source === 'builtin' ? '🎻' : (item.source === 'youtube' ? '🎬' : '🎞');
+                const badge = item.source === 'builtin' ? '🎻' : (item.source === 'youtube' ? '🎬' : (item.source === 'vk' ? '🔵' : (item.source === 'rutube' ? '📺' : '🎞')));
                 titlePart.textContent = `${idx + 1}. ${badge} ${item.title}`;
                 titlePart.title = item.disabled
                     ? 'Временно закрыт (нажмите 🙈 справа, чтобы включить)'
@@ -1913,7 +2007,7 @@
             filtered.forEach((item, idx) => {
                 const alreadyMine = this.isUrlInMyList(folderCat, item.url);
                 const isPlayingNow = Boolean(this.activeSharedOverrideItem && this.activeSharedOverrideItem.url === item.url);
-                const badge = item.source === 'builtin' ? '🎻' : (item.source === 'youtube' ? '🎬' : '🎞');
+                const badge = item.source === 'builtin' ? '🎻' : (item.source === 'youtube' ? '🎬' : (item.source === 'vk' ? '🔵' : (item.source === 'rutube' ? '📺' : '🎞')));
 
                 const row = document.createElement('div');
                 row.style.cssText = `
