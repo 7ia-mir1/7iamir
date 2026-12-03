@@ -1022,7 +1022,8 @@
                             ⚙ ${this.bgSettingsOpen ? '▲' : '▼'}
                         </button>
                         <button id="bgExpandModalBtn" title="Развернуть полное окно плеера и добавления" style="background:#2e5cb8; color:#fff; border:1px solid #ffd700; border-radius:6px; padding:4px 8px; cursor:pointer; font-size:12px;">❐</button>
-                        <button id="bgMediaHelpBtn" title="Справка: откуда брать ссылки и файлы, способы скачивания и ограничения" style="background:linear-gradient(to bottom, #ffd700, #d4af37); color:#000000; border:1.5px solid #fffdf7; width:26px; height:26px; border-radius:50%; cursor:pointer; font-family:Arial,sans-serif; font-size:14px; font-weight:bold; display:inline-flex; align-items:center; justify-content:center;">?</button>
+                        <button id="bgMediaHelpBtn" title="Справка №1: откуда брать ссылки и файлы, способы скачивания и ограничения" style="background:linear-gradient(to bottom, #ffd700, #d4af37); color:#000000; border:1.5px solid #fffdf7; width:26px; height:26px; border-radius:50%; cursor:pointer; font-family:Arial,sans-serif; font-size:14px; font-weight:bold; display:inline-flex; align-items:center; justify-content:center;">?</button>
+                        <button id="bgPlayerGuideBtn" title="Справка №2: как пользоваться плеером, порядок загрузки, где что лежит и значение кнопок" style="background:linear-gradient(to bottom, #38bdf8, #0284c7); color:#ffffff; border:1.5px solid #e0f2fe; width:26px; height:26px; border-radius:50%; cursor:pointer; font-family:Arial,sans-serif; font-size:14px; font-weight:bold; display:inline-flex; align-items:center; justify-content:center; box-shadow:0 0 8px rgba(56,189,248,0.5);">?</button>
                         <button id="bgStopBtn" title="Выключить" style="background:#8b0000; color:#fff; border:1px solid #ffd700; border-radius:6px; padding:4px 8px; cursor:pointer; font-size:12px; font-weight:bold;">✖</button>
                     </div>
                 </div>
@@ -1078,6 +1079,7 @@
                 this.openPlayerModal(cat, idx, 'my');
             };
             document.getElementById('bgMediaHelpBtn').onclick = () => this.openMediaHelpModal();
+            document.getElementById('bgPlayerGuideBtn').onclick = () => this.openPlayerGuideModal();
             document.getElementById('bgStopBtn').onclick = () => this.stopBackgroundMusic();
 
             const sortBtn = document.getElementById('bgSortAlphaBtn');
@@ -1427,7 +1429,10 @@
                         <button id="modalFullscreenToggleBtn" title="Развернуть видео на весь экран" style="background:linear-gradient(to bottom, #2e5cb8, #1b3875); color:#fff; border:1.5px solid #ffd700; padding:5px 10px; border-radius:7px; cursor:pointer; font-family:'Georgia',serif; font-size:11.5px; font-weight:bold; white-space:nowrap;">
                             ⛶ Весь экран
                         </button>
-                        <button id="modalMediaHelpBtn" title="Справка: откуда брать ссылки и файлы, способы скачивания и ограничения" style="background:linear-gradient(to bottom, #ffd700, #d4af37); color:#000000; border:2px solid #fffdf7; width:30px; height:30px; border-radius:50%; cursor:pointer; font-family:Arial,sans-serif; font-size:16px; font-weight:bold; display:inline-flex; align-items:center; justify-content:center; box-shadow:0 0 8px rgba(255,215,0,0.55); flex-shrink:0;">
+                        <button id="modalMediaHelpBtn" title="Справка №1: откуда брать ссылки и файлы, способы скачивания и ограничения" style="background:linear-gradient(to bottom, #ffd700, #d4af37); color:#000000; border:2px solid #fffdf7; width:30px; height:30px; border-radius:50%; cursor:pointer; font-family:Arial,sans-serif; font-size:16px; font-weight:bold; display:inline-flex; align-items:center; justify-content:center; box-shadow:0 0 8px rgba(255,215,0,0.55); flex-shrink:0;">
+                            ?
+                        </button>
+                        <button id="modalPlayerGuideBtn" title="Справка №2: как пользоваться плеером, порядок загрузки, где что находится и что значит каждая кнопка" style="background:linear-gradient(to bottom, #38bdf8, #0284c7); color:#ffffff; border:2px solid #e0f2fe; width:30px; height:30px; border-radius:50%; cursor:pointer; font-family:Arial,sans-serif; font-size:16px; font-weight:bold; display:inline-flex; align-items:center; justify-content:center; box-shadow:0 0 9px rgba(56,189,248,0.65); flex-shrink:0;">
                             ?
                         </button>
                         <button id="closeMediaModalBtn" title="Закрыть окно плеера" style="background:linear-gradient(to bottom, #8b0000, #500000); color:#fff; border:1.5px solid #ffd700; padding:5px 12px; border-radius:7px; cursor:pointer; font-family:'Georgia',serif; font-size:12px; font-weight:bold; white-space:nowrap;">
@@ -1541,6 +1546,10 @@
 
             document.getElementById('modalMediaHelpBtn').onclick = () => {
                 this.openMediaHelpModal();
+            };
+
+            document.getElementById('modalPlayerGuideBtn').onclick = () => {
+                this.openPlayerGuideModal();
             };
 
             document.getElementById('closeMediaModalBtn').onclick = () => {
@@ -2208,6 +2217,118 @@
             document.getElementById('closeMediaHelpBottomBtn').onclick = closeHelp;
             overlay.addEventListener('click', (e) => {
                 if (e.target === overlay) closeHelp();
+            });
+            document.addEventListener('keydown', onEsc);
+        },
+
+        openPlayerGuideModal: function () {
+            let existing = document.getElementById('gornitsaPlayerGuideModal');
+            if (existing) existing.remove();
+
+            const overlay = document.createElement('div');
+            overlay.id = 'gornitsaPlayerGuideModal';
+            overlay.style.cssText = `
+                position: fixed; inset: 0; z-index: 11600;
+                background: rgba(6, 18, 28, 0.86);
+                display: flex; align-items: center; justify-content: center;
+                padding: 14px; font-family: 'Georgia', serif;
+                backdrop-filter: blur(3px);
+            `;
+
+            const box = document.createElement('div');
+            box.style.cssText = `
+                width: min(900px, 96vw); max-height: 90vh;
+                background: #f6f3ea; color: #000000;
+                border: 4px solid #0369a1; outline: 2px solid #38bdf8;
+                border-radius: 14px;
+                display: flex; flex-direction: column; overflow: hidden;
+                box-shadow: 0 22px 65px rgba(0, 0, 0, 0.95);
+            `;
+
+            box.innerHTML = `
+                <div style="padding:12px 20px; background:linear-gradient(to bottom, #0c4a6e, #082f49); border-bottom:2px solid #38bdf8; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-shrink:0;">
+                    <div style="font-size:18px; font-weight:bold; color:#e0f2fe;">
+                        📘 Руководство по плееру: порядок загрузки, навигация и кнопки
+                    </div>
+                    <button type="button" id="closePlayerGuideTopBtn" title="Закрыть руководство"
+                        style="background:linear-gradient(to bottom, #8b0000, #500000); color:#ffffff; border:1.5px solid #ffd700; border-radius:7px; padding:5px 13px; cursor:pointer; font-family:'Georgia',serif; font-size:13.5px; font-weight:bold;">
+                        ✖ Закрыть
+                    </button>
+                </div>
+
+                <div style="padding:18px 24px; overflow-y:auto; flex:1; line-height:1.6; font-size:15px; color:#000000;">
+                    <div style="background:#e0f2fe; border-left:4px solid #0284c7; padding:10px 14px; border-radius:6px; margin-bottom:16px;">
+                        <b>Зачем нужен этот знак вопроса (синий «?»):</b> здесь собрана практическая инструкция — как устроен плеер, в каком порядке лучше загружать медиа, где что лежит и что делает каждая кнопка. Золотой «?» рядом открывает справку по внешним ресурсам и ограничениям.
+                    </div>
+
+                    <h3 style="margin:0 0 8px 0; font-size:17px; color:#000000; border-bottom:2px solid #b8ad96; padding-bottom:4px;">
+                        1. Где что находится в плеере
+                    </h3>
+                    <ul style="margin:0 0 16px 0; padding-left:22px;">
+                        <li style="margin-bottom:6px;"><b>Левая часть окна:</b> сам проигрыватель (видео, аудио, встроенная мелодия или встроенный плеер YouTube / ВК Видео / Rutube), кнопки <b>«⏮ Предыдущий»</b> / <b>«Следующий ⏭»</b>, ползунок громкости <b>«🔊 Звук»</b> и переключатель размера окна.</li>
+                        <li style="margin-bottom:6px;"><b>Правая панель — вкладка «🎵 Мой список»:</b> ваш личный плейлист выбранного раздела. Здесь вы слушаете свои записи, меняете их порядок, скрываете надоевшие и добавляете новые ссылки или файлы с ПК.</li>
+                        <li style="margin-bottom:6px;"><b>Правая панель — вкладка «📂 Общая папка (для всех)»:</b> общая библиотека всех участников, разделённая на три отдельные папки — <b>📻 Музыка</b>, <b>🐈 Песни</b> и <b>🪞 Клипы</b>. Внутри каждой папки записи идут по алфавиту (<b>А → Я</b>) с поиском и фильтрами по буквам.</li>
+                        <li style="margin-bottom:6px;"><b>Фоновый мини-плеер (внизу слева):</b> компактное окно, в которое можно свернуть музыку, песни или клипы, чтобы продолжать переходить между сценами и страницами сайта.</li>
+                    </ul>
+
+                    <h3 style="margin:0 0 8px 0; font-size:17px; color:#000000; border-bottom:2px solid #b8ad96; padding-bottom:4px;">
+                        2. В какой последовательности загружать и добавлять медиа
+                    </h3>
+                    <ol style="margin:0 0 16px 0; padding-left:22px;">
+                        <li style="margin-bottom:7px;"><b>Шаг 1 — Выберите нужный раздел:</b> откройте Граммофон (музыка), Кота Баюна (песни) или Волшебное зеркало (клипы), чтобы ссылка попала в нужную категорию.</li>
+                        <li style="margin-bottom:7px;"><b>Шаг 2 — Проверьте, не запрещено ли встраивание:</b> если это YouTube, ВК Видео или Rutube, убедитесь, что ролик открыт и автор не заблокировал показ на других сайтах.</li>
+                        <li style="margin-bottom:7px;"><b>Шаг 3 — Сначала дайте понятное название:</b> впишите название (например, <i>«Автор — Название трека»</i>) — так его будет проще найти по алфавиту и вам, и другим участникам в Общей папке.</li>
+                        <li style="margin-bottom:7px;"><b>Шаг 4 — Вставьте ссылку (<code>https://...</code>) и выберите режим:</b> нажмите <b>«🌐 Себе и в Общую папку»</b>, если хотите поделиться со всеми, либо <b>«🔒 Только себе»</b>, если оставляете запись только для личного списка.</li>
+                        <li style="margin-bottom:7px;"><b>Шаг 5 — Нажмите «✅ Добавить ссылку» и проверьте воспроизведение:</b> запись сразу появится вверху вашего списка и запустится в плеере.</li>
+                        <li><b>Шаг 6 — Наведите порядок:</b> при желании нажмите <b>«🔤 По алфавиту (А→Я)»</b>, сдвиньте записи кнопками <b>⬆ / ⬇</b> или скройте временно надоевшие через <b>👁 Вкл / 🙈 Скрыт</b>.</li>
+                    </ol>
+
+                    <h3 style="margin:0 0 8px 0; font-size:17px; color:#000000; border-bottom:2px solid #b8ad96; padding-bottom:4px;">
+                        3. Что означает каждая кнопка в плеере и списках
+                    </h3>
+                    <ul style="margin:0; padding-left:22px;">
+                        <li style="margin-bottom:6px;"><b>🔉 В фон / 🔉 В фоновый режим:</b> сворачивает большое окно в небольшой фоновый плеер внизу слева, чтобы звук или видео продолжали идти во время работы на сайте.</li>
+                        <li style="margin-bottom:6px;"><b>⚙ Списки и папка ▲ / ▼:</b> сворачивает или разворачивает правую панель с «Моим списком», формой добавления и «Общей папкой».</li>
+                        <li style="margin-bottom:6px;"><b>⛶ Весь экран / ❐ Обычное окно:</b> разворачивает проигрыватель на весь экран или возвращает в обычное окно.</li>
+                        <li style="margin-bottom:6px;"><b>Золотой «?»</b> — справка по внешним сайтам, форматам ссылок и ограничениям; <b>Синий «?»</b> — это руководство по работе с плеером и кнопками.</li>
+                        <li style="margin-bottom:6px;"><b>✖ Закрыть / ✖:</b> закрывает окно плеера или останавливает фоновый проигрыватель.</li>
+                        <li style="margin-bottom:6px;"><b>⏮ Предыдущий / Следующий ⏭:</b> переключает на предыдущую или следующую активную (не скрытую) запись в вашем списке.</li>
+                        <li style="margin-bottom:6px;"><b>🔤 По алфавиту (А→Я):</b> сортирует записи в вашем текущем списке по алфавиту.</li>
+                        <li style="margin-bottom:6px;"><b>⬆ и ⬇:</b> перемещает выбранную запись выше или ниже по очереди воспроизведения.</li>
+                        <li style="margin-bottom:6px;"><b>👁 Вкл / 🙈 Скрыт:</b> временно выключает или снова включает запись в очередь без удаления из списка (скрытые записи пропускаются при автопереключении).</li>
+                        <li style="margin-bottom:6px;"><b>🗑:</b> удаляет запись из вашего личного списка.</li>
+                        <li style="margin-bottom:6px;"><b>✅ Добавить ссылку:</b> сохраняет введённую ссылку в ваш список (и в Общую папку, если выбран режим «Себе и в Общую папку»).</li>
+                        <li style="margin-bottom:6px;"><b>📂 Файл с ПК (только себе):</b> открывает выбор аудио- или видеофайла с вашего компьютера для сохранения в локальной памяти браузера.</li>
+                        <li style="margin-bottom:6px;"><b>▶ Слушать / 🔊 Играет:</b> запускает выбранную запись из Общей папки прямо сейчас в плеере.</li>
+                        <li style="margin-bottom:6px;"><b>⬇ Скачать себе / ✅ В моём списке:</b> копирует запись из Общей папки в ваш личный плейлист выбранного раздела.</li>
+                        <li style="margin-bottom:6px;"><b>🔗 Ссылка:</b> копирует ссылку на запись в буфер обмена.</li>
+                        <li><b>💾 Скачать:</b> скачивает прямой медиафайл (<code>.mp3</code> / <code>.mp4</code>) на компьютер либо сохраняет текстовый файл <code>.txt</code> с названием и ссылкой.</li>
+                    </ul>
+                </div>
+
+                <div style="padding:10px 20px; background:#ebe6d9; border-top:1px solid #c9bfa9; display:flex; justify-content:flex-end; flex-shrink:0;">
+                    <button type="button" id="closePlayerGuideBottomBtn"
+                        style="background:linear-gradient(to bottom, #0c4a6e, #082f49); color:#e0f2fe; border:1.5px solid #38bdf8; border-radius:7px; padding:7px 20px; cursor:pointer; font-family:'Georgia',serif; font-size:14px; font-weight:bold;">
+                        ✅ Понятно, закрыть руководство
+                    </button>
+                </div>
+            `;
+
+            overlay.appendChild(box);
+            document.body.appendChild(overlay);
+
+            const closeGuide = () => {
+                document.removeEventListener('keydown', onEsc);
+                overlay.remove();
+            };
+            const onEsc = (e) => {
+                if (e.key === 'Escape') closeGuide();
+            };
+
+            document.getElementById('closePlayerGuideTopBtn').onclick = closeGuide;
+            document.getElementById('closePlayerGuideBottomBtn').onclick = closeGuide;
+            overlay.addEventListener('click', (e) => {
+                if (e.target === overlay) closeGuide();
             });
             document.addEventListener('keydown', onEsc);
         },
