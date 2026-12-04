@@ -88,6 +88,13 @@ h1, h2, h3 {
   margin-top: 3px;
 }
 
+.header-legal {
+  font-size: 0.86rem;
+  color: var(--text-muted);
+  text-align: center;
+  padding: 0 16px;
+}
+
 /* КНОПКИ */
 .btn-gold {
   display: inline-flex;
@@ -111,6 +118,12 @@ h1, h2, h3 {
   transform: translateY(-2px);
   filter: brightness(1.06);
   box-shadow: 0 12px 28px rgba(212, 168, 83, 0.35);
+}
+
+.btn-gold:disabled {
+  opacity: 0.65;
+  cursor: wait;
+  transform: none;
 }
 
 .btn-outline-sm {
@@ -217,7 +230,7 @@ h1, h2, h3 {
   background: linear-gradient(90deg, transparent, var(--gold), transparent);
 }
 
-/* ЭКРАН 2: 2-ШАГОВАЯ ВОРОНКА */
+/* ЭКРАН 2: ПОШАГОВАЯ ВОРОНКА */
 .funnel-section {
   padding: 40px 0 90px;
 }
@@ -285,6 +298,13 @@ h1, h2, h3 {
   border-color: var(--gold);
 }
 
+#regCodeInput {
+  letter-spacing: 0.25em;
+  text-align: center;
+  font-weight: 700;
+  font-size: 1.15rem;
+}
+
 .teaser-box {
   background: rgba(212, 168, 83, 0.08);
   border: 1px solid var(--gold-border);
@@ -345,7 +365,7 @@ h1, h2, h3 {
   font-weight: 600;
 }
 
-/* ЭКРАН 3: ВИТРИНА МИРА */
+/* ЭКРАН 3: ВИТРИНА МИРА С КАРТИНКАМИ */
 .world-section {
   padding: 60px 0 90px;
 }
@@ -365,37 +385,65 @@ h1, h2, h3 {
 
 .world-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 22px;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 26px;
 }
 
 .world-card {
   background: var(--bg-card);
   border: 1px solid var(--gold-border);
   border-radius: var(--radius);
-  padding: 28px 24px;
-  transition: transform 0.2s ease, background 0.2s ease;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.25s ease, background 0.25s ease, border-color 0.25s ease;
 }
 
 .world-card:hover {
   transform: translateY(-4px);
   background: var(--bg-card-hover);
+  border-color: rgba(212, 168, 83, 0.5);
+}
+
+.world-card-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #140f0c;
+  border-bottom: 1px solid var(--gold-border);
+}
+
+.world-card-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.45s ease;
+}
+
+.world-card:hover .world-card-media img {
+  transform: scale(1.04);
+}
+
+.world-card-body {
+  padding: 24px 24px 28px;
 }
 
 .card-num {
   font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 1.5rem;
+  font-size: 1.35rem;
   color: var(--gold);
-  margin-bottom: 10px;
+  margin-bottom: 6px;
 }
 
 .world-card h3 {
-  font-size: 1.45rem;
+  font-size: 1.55rem;
   margin-bottom: 10px;
 }
 
 .world-card p {
-  font-size: 0.94rem;
+  font-size: 0.95rem;
   color: var(--text-muted);
 }
 
@@ -593,6 +641,10 @@ h1, h2, h3 {
 
 /* МОБИЛЬНАЯ АДАПТАЦИЯ */
 @media (max-width: 768px) {
+  .header-legal {
+    display: none;
+  }
+
   .hero {
     min-height: 86vh;
     align-items: flex-end;
@@ -608,6 +660,10 @@ h1, h2, h3 {
 
   .funnel-card {
     padding: 32px 20px;
+  }
+
+  .world-grid {
+    grid-template-columns: 1fr;
   }
 
   .author-card {

@@ -2563,13 +2563,23 @@ async function handleWorkerRequest(request, env) {
         );
         if (limited) return limited;
       }
+      const PUBLIC_LANDING_IMAGES = new Set([
+        "/images/hero-izba.jpg",
+        "/images/card-gornitsa.jpg",
+        "/images/card-diagnostika.jpg",
+        "/images/card-anonymity.jpg",
+        "/images/card-yaga.jpg",
+        "/images/author.jpg",
+      ]);
       const isHtmlPage =
         pathname === "/" ||
-        (/\.html?$/i.test(pathname) && pathname !== "/login.html");
+        (/\.html?$/i.test(pathname) &&
+          pathname !== "/login.html" &&
+          pathname !== "/landing-new.html");
       const isProtectedResource =
         isHtmlPage ||
         (pathname.startsWith("/content/") && pathname.endsWith(".json")) ||
-        pathname.startsWith("/images/");
+        (pathname.startsWith("/images/") && !PUBLIC_LANDING_IMAGES.has(pathname));
       let session = null;
       if (isApiRequest || isProtectedResource) {
         session = await getAuthSession(request, env);
@@ -2657,7 +2667,7 @@ async function handleWorkerRequest(request, env) {
       return env.ASSETS.fetch(request);
     } catch (error) {
       console.error("Worker request failed:", error);
-      return errorResponse(`Ошибка сервера: ${err.message}`, 500);
+      return errorResponse(`Ошибка сервера: ${error?.message || error}`, 500);
     }
 }
 

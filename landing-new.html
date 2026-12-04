@@ -4,17 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Мирасвет — Узнайте код вашей второй половинки</title>
-  <meta name="description" content="Авторская система Ковалёва. Точный расчёт совместимости по дате рождения ещё до знакомства и анонимное общение по ID." />
+  <meta name="description" content="Авторский проект Ковалёва. Точный расчёт вашей второй половинки по дате рождения и анонимное общение по ID." />
 
   <!-- Open Graph для красивого превью в Facebook, WhatsApp, Telegram -->
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://mirasvet.com/" />
   <meta property="og:title" content="Мирасвет — Узнайте код вашей второй половинки" />
-  <meta property="og:description" content="Точный расчёт совместимости по дате рождения ещё до знакомства. Анонимно по ID • Авторская система Ковалёва." />
+  <meta property="og:description" content="Точный расчёт вашей второй половинки по дате рождения. Анонимное общение по ID • Бесплатный сервис Ковалёва." />
   <meta property="og:image" content="https://mirasvet.com/images/hero-izba.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
 
-  <!-- Шрифты: благородная антиква для заголовков + чистый шрифт для текста -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -23,47 +22,48 @@
 </head>
 <body>
 
-  <!-- ШАПКА: минимум отвлечений, только логотип и вход -->
-  <header class="site-header">
+  <!-- ШАПКА -->
+<header class="site-header">
     <div class="container header-inner">
       <a href="#top" class="brand">
         <span class="brand-name">Мирасвет</span>
         <span class="brand-sub">Сказочная Горница</span>
       </a>
+      <div class="header-legal">Регистрация новой технологии. Авторское право № 38083</div>
       <button type="button" class="btn-outline-sm" id="openLoginBtn">Войти по ID</button>
     </div>
   </header>
 
-  <!-- ЭКРАН 1: HERO (картинка + заголовок + одна главная кнопка) -->
+  <!-- ЭКРАН 1: HERO -->
   <section class="hero" id="top">
     <div class="hero-bg" aria-hidden="true"></div>
     <div class="container hero-content">
       <div class="hero-box">
-        <div class="hero-badge">Авторская система Ковалёва • № 38083</div>
+        <div class="hero-badge">Авторский проект Ковалёва • Бесплатный сервис</div>
         <h1>Узнайте код вашей второй половинки</h1>
         <p class="hero-lead">
-          Точный расчёт совместимости по дате рождения ещё до знакомства.
+          Точный расчёт вашей второй половинки по дате рождения и траектория поиска по шести рукопожатиям.
           Анонимное общение по ID — без публичных анкет и фото на старте.
         </p>
         <div class="hero-actions">
           <a href="#funnel" class="btn-gold">Рассчитать бесплатно</a>
         </div>
-        <p class="hero-trust">Бесплатно • Займёт 30 секунд • Без спама</p>
+        <p class="hero-trust">Бесплатно • Займёт 30 секунд</p>
       </div>
     </div>
   </section>
 
-  <!-- ЭКРАН 2: ИНТЕРАКТИВНАЯ ВОРОНКА В 2 ШАГА -->
+  <!-- ЭКРАН 2: ПОШАГОВАЯ ВОРОНКА (Дата -> Почта -> Код из письма) -->
   <section class="funnel-section" id="funnel">
     <div class="container">
       <div class="funnel-card">
         <div class="ornament-line" aria-hidden="true"><span>❖</span></div>
 
-        <!-- ШАГ 1: Только дата рождения (минимальный барьер) -->
+        <!-- ШАГ 1: Только дата рождения -->
         <div id="step1" class="funnel-step">
           <h2>Первый шаг к вашей половинке</h2>
           <p class="section-sub">
-            Укажите только дату рождения — система сразу подготовит основу расчёта и откроет доступ к двум бесплатным подаркам в Избе.
+            Укажите только свою дату рождения — система подготовит два подарка в вашей Горнице: код вашей второй половинки и неожиданный сюрприз.
           </p>
 
           <form id="step1Form" class="inline-form">
@@ -71,64 +71,104 @@
               <span>Ваша дата рождения</span>
               <input type="date" id="birthDateInput" required max="2010-12-31" min="1930-01-01" />
             </label>
-            <button type="submit" class="btn-gold">Показать результат</button>
+            <button type="submit" class="btn-gold">Рассчитать бесплатно</button>
           </form>
         </div>
 
-        <!-- ШАГ 2: Крючок + ввод почты (открывается после Шага 1) -->
+        <!-- ШАГ 2: Почта для отправки кода подтверждения -->
         <div id="step2" class="funnel-step hidden">
           <div class="teaser-box" id="teaserBox"></div>
 
           <h2 class="step2-title">Ваш расчёт готов</h2>
           <p class="section-sub">
-            Укажите почту — пришлём временный пароль из 3 цифр и откроем дверь в Избу, где уже ждут оба ваших подарка.
+            Укажите почту — отправим код подтверждения и откроем дверь в вашу Горницу с двумя подарками.
           </p>
 
           <form id="step2Form" class="inline-form">
             <label class="field-group">
-              <span>Электронная почта (только для кода входа)</span>
+              <span>Ваш Email, куда отправить результат</span>
               <input type="email" id="regEmailInput" placeholder="name@example.com" required />
             </label>
-            <button type="submit" class="btn-gold" id="regSubmitBtn">Получить код входа</button>
+            <button type="submit" class="btn-gold" id="regSubmitBtn">Отправить</button>
           </form>
 
           <div id="regMessage" class="form-message hidden"></div>
 
           <button type="button" class="link-back" id="backToStep1">← Изменить дату рождения</button>
         </div>
+
+        <!-- ШАГ 3: Подтверждение 6-значного кода из письма -->
+        <div id="step3" class="funnel-step hidden">
+          <h2 class="step2-title">Подтвердите почту</h2>
+          <p class="section-sub" id="verifyHint">
+            Мы отправили 6-значный код на вашу почту (проверьте также папку «Спам»). Введите его ниже, чтобы сразу войти в Горницу.
+          </p>
+
+          <form id="step3Form" class="inline-form">
+            <label class="field-group">
+              <span>Код из письма (6 цифр)</span>
+              <input type="text" id="regCodeInput" inputmode="numeric" pattern="\d{6}" maxlength="6" placeholder="123456" required />
+            </label>
+            <button type="submit" class="btn-gold" id="verifySubmitBtn">Войти в Горницу</button>
+          </form>
+
+          <div id="verifyMessage" class="form-message hidden"></div>
+
+          <button type="button" class="link-back" id="backToStep2">← Указать другую почту</button>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- ЭКРАН 3: ВИТРИНА МИРА (ЧТО ВНУТРИ) -->
+  <!-- ЭКРАН 3: ВИТРИНА МИРА С ИЛЛЮСТРАЦИЯМИ -->
   <section class="world-section">
     <div class="container">
-      <h2 class="center-title">Что ждёт вас за дверью Избы</h2>
+      <h2 class="center-title">Что ждёт вас за дверью Горницы</h2>
       <p class="center-sub">Спокойный авторский мир без навязчивых свайпов и случайных анкет</p>
 
       <div class="world-grid">
         <article class="world-card">
-          <div class="card-num">01</div>
-          <h3>Горница и личный архив</h3>
-          <p>Ваше личное пространство: здесь хранятся все расчёты и сразу после входа открываются два бесплатных подарка.</p>
+          <div class="world-card-media">
+            <img src="images/card-gornitsa.jpg" alt="Сказочная Горница" loading="lazy" />
+          </div>
+          <div class="world-card-body">
+            <div class="card-num">01</div>
+            <h3>Ваша сказка и личный архив</h3>
+            <p>Ваше личное пространство: здесь хранятся все расчёты и сразу после входа открываются два удивительных подарка.</p>
+          </div>
         </article>
 
         <article class="world-card">
-          <div class="card-num">02</div>
-          <h3>Диагностика пары</h3>
-          <p>Сверка совместимости с конкретным человеком по двум датам рождения — чтобы понять союз ещё до встречи.</p>
+          <div class="world-card-media">
+            <img src="images/card-diagnostika.jpg" alt="Диагностика пары" loading="lazy" />
+          </div>
+          <div class="world-card-body">
+            <div class="card-num">02</div>
+            <h3>Диагностика пары</h3>
+            <p>Сверка совместимости с конкретным человеком по алгоритмам Ковалёва — чтобы увидеть союз ещё до встречи.</p>
+          </div>
         </article>
 
         <article class="world-card">
-          <div class="card-num">03</div>
-          <h3>Анонимность по ID</h3>
-          <p>На сайте вы общаетесь только по номеру ID. Почта нужна лишь для пароля и отчётов, её никто не видит.</p>
+          <div class="world-card-media">
+            <img src="images/card-anonymity.jpg" alt="Анонимность по ID" loading="lazy" />
+          </div>
+          <div class="world-card-body">
+            <div class="card-num">03</div>
+            <h3>Анонимность по ID</h3>
+            <p>На сайте вы общаетесь только по номеру ID. Почта нужна лишь для пароля и отчётов, её никто не видит.</p>
+          </div>
         </article>
 
         <article class="world-card">
-          <div class="card-num">04</div>
-          <h3>Сказочный мир и отдых</h3>
-          <p>Диалоги с Бабой-Ягой, Кот Баюн, Озеро, шашки и шахматы — атмосфера, в которую приятно возвращаться.</p>
+          <div class="world-card-media">
+            <img src="images/card-yaga.jpg" alt="Баба-Яга и сказочный мир" loading="lazy" />
+          </div>
+          <div class="world-card-body">
+            <div class="card-num">04</div>
+            <h3>Сказочный мир и отдых</h3>
+            <p>Диалоги с Бабой-Ягой, Кот Баюн, Озеро, шашки и шахматы — атмосфера, в которую приятно возвращаться.</p>
+          </div>
         </article>
       </div>
     </div>
@@ -138,14 +178,13 @@
   <section class="author-section">
     <div class="container">
       <div class="author-card">
-        <!-- Замените путь на ваше реальное фото автора в папке images -->
         <img src="images/author.jpg" alt="Автор проекта Ковалёв" class="author-photo" onerror="this.style.display='none'" />
         <div class="author-info">
-          <span class="author-label">Автор проекта и алгоритмов</span>
+          <span class="author-label">Авторский проект • Бесплатный сервис</span>
           <h2>Ковалёв</h2>
           <p>
             Основатель философии материальных систем, поэт и писатель (книга «Код второй половинки человека»).
-            Алгоритмы диагностики защищены авторским правом <strong>№ 38083</strong>.
+            Регистрация авторского права <strong>№ 38083</strong>.
           </p>
           <p class="author-quote">
             «Этот мир создан для тех, кто устал от пустых анкет и хочет сначала понять человека по сути — а уже потом открывать ему дверь».
@@ -160,15 +199,15 @@
     <div class="container">
       <div class="ornament-line" aria-hidden="true"><span>❖</span></div>
       <h2>Дверь в Горницу открыта</h2>
-      <p class="center-sub">Рассчитайте код второй половинки и заберите два подарка сразу после входа</p>
+      <p class="center-sub">Рассчитайте код второй половинки и заберите неожиданный сюрприз сразу после входа</p>
       <a href="#funnel" class="btn-gold">Рассчитать бесплатно</a>
     </div>
   </section>
 
-  <!-- ПОДВАЛ С АККУРАТНОЙ КНОПКОЙ «ПОДЕЛИТЬСЯ» -->
+  <!-- ПОДВАЛ С КНОПКОЙ «ПОДЕЛИТЬСЯ» -->
   <footer class="site-footer">
     <div class="container footer-inner">
-      <div class="footer-copy">© Мирасвет • Система Ковалёва (№ 38083)</div>
+      <div class="footer-copy">© Мирасвет • Авторский проект Ковалёва • Регистрация авторского права № 38083</div>
       <button type="button" class="btn-share" id="openShareBtn">
         <span>Поделиться сайтом</span>
       </button>
@@ -179,7 +218,7 @@
   <div class="modal-backdrop hidden" id="loginModal" role="dialog" aria-modal="true" aria-labelledby="loginModalTitle">
     <div class="modal-box">
       <button type="button" class="modal-close" data-close="loginModal" aria-label="Закрыть">×</button>
-      <h3 id="loginModalTitle">Вход в Избу</h3>
+      <h3 id="loginModalTitle">Вход в Горницу</h3>
       <p class="modal-sub">Введите почту и пароль (временный из 3 цифр или ваш постоянный)</p>
 
       <form id="loginForm" class="stack-form">
@@ -191,13 +230,13 @@
           <span>Пароль</span>
           <input type="password" id="loginPassInput" required placeholder="3 цифры или ваш пароль" />
         </label>
-        <button type="submit" class="btn-gold full-width" id="loginSubmitBtn">Войти в Избу</button>
+        <button type="submit" class="btn-gold full-width" id="loginSubmitBtn">Войти в Горницу</button>
       </form>
       <div id="loginMessage" class="form-message hidden"></div>
     </div>
   </div>
 
-  <!-- МОДАЛЬНОЕ ОКНО: ПОДЕЛИТЬСЯ (УПОРЯДОЧЕННЫЙ СПИСОК СОЦСЕТЕЙ) -->
+  <!-- МОДАЛЬНОЕ ОКНО: ПОДЕЛИТЬСЯ -->
   <div class="modal-backdrop hidden" id="shareModal" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
     <div class="modal-box">
       <button type="button" class="modal-close" data-close="shareModal" aria-label="Закрыть">×</button>
