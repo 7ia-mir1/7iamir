@@ -2,7 +2,7 @@
   const USER_ID_KEY = "GORNITSA_USER_ID";
   const isIndexPage = location.pathname === "/" || location.pathname.endsWith("/index.html");
   const isAdminPage = location.pathname.endsWith("/admin.html");
-  const loginUrl = `/login.html?next=${encodeURIComponent(location.pathname + location.search)}`;
+  const loginUrl = `/landing-new.html?next=${encodeURIComponent(location.pathname + location.search)}`;
   let lastPresenceHeartbeatErrorAt = 0;
   if (isIndexPage) {
     const navigation = document.getElementById("topNavBar");
@@ -96,7 +96,7 @@
     }
     return user;
   }).catch(error => {
-    if (!location.pathname.endsWith("/login.html")) {
+    if (!location.pathname.endsWith("/login.html") && !location.pathname.endsWith("/landing-new.html")) {
       console.error("Не удалось получить авторизованную сессию.", error);
     }
     return null;
