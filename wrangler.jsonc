@@ -1,5 +1,5 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
+ 
   "name": "7iamir",
   "main": "worker.js",
   "compatibility_date": "2025-01-01",
