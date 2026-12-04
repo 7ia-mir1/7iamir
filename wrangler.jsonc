@@ -14,5 +14,8 @@
       "database_name": "7iamir-db",
       "database_id": "c1008bc4-d7e5-4e47-bc13-c3641caa0ba8"
     }
-  ]
+  ],
+  "vars": {
+    "RESEND_FROM_EMAIL": "info@mirasvet.com"
+  }
 }
