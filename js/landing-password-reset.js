@@ -1,4 +1,32 @@
 document.addEventListener('DOMContentLoaded', () => {
+  // Компактные стили для модального окна входа и восстановления пароля
+  const style = document.createElement('style');
+  style.textContent = `
+    #loginModal {
+      overflow-y: auto;
+      padding: 16px;
+    }
+    #loginModal .modal-box {
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 24px 22px;
+      margin: auto;
+    }
+    #loginModal .modal-sub {
+      margin-bottom: 14px;
+    }
+    #loginModal .stack-form {
+      gap: 12px;
+    }
+    #loginModal .field-group {
+      flex: 0 0 auto;
+    }
+    #loginModal .field-group input {
+      padding: 11px 14px;
+    }
+  `;
+  document.head.appendChild(style);
+
   const loginModal = document.getElementById('loginModal');
   const loginForm = document.getElementById('loginForm');
   const loginEmailInput = document.getElementById('loginEmailInput');
@@ -13,7 +41,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let resetEmail = '';
 
   const forgotTriggerWrap = document.createElement('div');
-  forgotTriggerWrap.style.cssText = 'margin-top: 14px; text-align: center;';
+  forgotTriggerWrap.style.cssText = 'margin-top: 12px; text-align: center;';
   forgotTriggerWrap.innerHTML = `
     <button type="button" id="openForgotPassBtn" class="link-back" style="margin-top: 0;">
       Забыли пароль? Восстановить по почте
@@ -48,7 +76,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     <div id="forgotMessage" class="form-message hidden"></div>
 
-    <div style="margin-top: 16px; text-align: center;">
+    <div style="margin-top: 14px; text-align: center;">
       <button type="button" id="backToLoginFormBtn" class="link-back" style="margin-top: 0;">
         ← Вернуться ко входу
       </button>
