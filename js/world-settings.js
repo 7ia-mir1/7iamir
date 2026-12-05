@@ -3,12 +3,20 @@
   let isInvisibleMode = false;
   let currentEmail = "";
 
+  function fetchWithTimeout(url, options = {}, timeoutMs = 3000) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    return fetch(url, { ...options, signal: controller.signal })
+      .finally(() => clearTimeout(timer));
+  }
+
   function injectStyles() {
     if (document.getElementById("gwsWorldSettingsCss")) return;
     const style = document.createElement("style");
     style.id = "gwsWorldSettingsCss";
     style.textContent = `
-      /* Сдвигаем круглую жёлтую подсказку в правом нижнем углу левее, чтобы не мешала правой полоске */
+      #featherBtn,
+      #topGearBtn,
       #floatingHelpBtn,
       .floating-help-btn,
       #tourHelpBtn,
@@ -16,7 +24,7 @@
       button[title*="Подсказ"],
       button[title*="Помощ"],
       div[title*="Подсказ"] {
-        right: 76px !important;
+        right: 74px !important;
       }
 
       .gws-overlay {
@@ -165,7 +173,6 @@
     document.head.appendChild(style);
   }
 
-  // Находим круглую жёлтую подсказку в правом нижнем углу и сдвигаем левее, даже если у неё inline-стили
   function shiftBottomRightCircleHelp() {
     const candidates = document.querySelectorAll("button, div, a");
     for (const el of candidates) {
@@ -175,7 +182,7 @@
         const distRight = window.innerWidth - rect.right;
         const distBottom = window.innerHeight - rect.bottom;
         if (distRight >= 0 && distRight <= 55 && distBottom >= 0 && distBottom <= 80) {
-          el.style.setProperty("right", "76px", "important");
+          el.style.setProperty("right", "74px", "important");
         }
       }
     }
@@ -183,7 +190,7 @@
 
   async function syncInvisibleState() {
     try {
-      const res = await fetch("/api/self-block", { credentials: "same-origin", cache: "no-store" });
+      const res = await fetchWithTimeout("/api/self-block", { credentials: "same-origin", cache: "no-store" }, 3000);
       if (res.ok) {
         const data = await res.json();
         isInvisibleMode = Boolean(data.blocked);
@@ -193,7 +200,7 @@
 
   async function syncUserEmail() {
     try {
-      const res = await fetch("/api/auth/me", { credentials: "same-origin", cache: "no-store" });
+      const res = await fetchWithTimeout("/api/auth/me", { credentials: "same-origin", cache: "no-store" }, 3000);
       if (res.ok) {
         const data = await res.json();
         if (data && data.user && data.user.email) {
@@ -208,7 +215,6 @@
     if (el) el.remove();
   }
 
-  // Окно сообщения при попытке зайти в чат в режиме Невидимки
   function showInvisibleChatWarning() {
     closeOverlay("gwsInvisibleWarningOverlay");
     const ov = document.createElement("div");
@@ -235,7 +241,6 @@
     };
   }
 
-  // 3. Окно подтверждения выхода из сайта
   function openExitModal() {
     closeOverlay("gwsExitOverlay");
     const ov = document.createElement("div");
@@ -261,20 +266,23 @@
       btn.disabled = true;
       btn.textContent = "Выходим...";
       try {
-        await fetch("/api/auth/logout", {
+        localStorage.removeItem("GORNITSA_USER_ID");
+        sessionStorage.clear();
+        document.cookie = "gornitsa_session=; Path=/; Max-Age=0";
+      } catch (e) {}
+      try {
+        await fetchWithTimeout("/api/auth/logout", {
           method: "POST",
           credentials: "same-origin",
           headers: { "Content-Type": "application/json" },
           body: "{}"
-        });
+        }, 2500);
       } catch (e) {}
       window.location.replace("/landing-new.html");
     };
   }
 
-  // 4. Окно Настроек (Поменять емаил / Поменять пароль / Режим невидимки / Закрыть окно)
-  async function openSettingsModal() {
-    await Promise.all([syncInvisibleState(), syncUserEmail()]);
+  function openSettingsModal() {
     closeOverlay("gwsSettingsOverlay");
 
     const ov = document.createElement("div");
@@ -284,10 +292,9 @@
       <div class="gws-modal">
         <h3 class="gws-title">⚙️ Настройки</h3>
 
-        <!-- Поменять емаил -->
         <div class="gws-section">
           <div class="gws-section-head">
-            <span>📧 Почта: <small style="font-weight:normal;">${currentEmail || "не указана"}</small></span>
+            <span>📧 Почта: <small id="gwsEmailDisplay" style="font-weight:normal;">${currentEmail || "загрузка..."}</small></span>
             <button type="button" class="gws-btn gws-btn-neutral" id="gwsToggleEmailForm" style="flex:0 0 auto; padding:6px 10px; font-size:13px;">Поменять емаил</button>
           </div>
           <form id="gwsEmailForm" class="gws-subform" style="display:none;">
@@ -297,7 +304,6 @@
           </form>
         </div>
 
-        <!-- Поменять пароль -->
         <div class="gws-section">
           <div class="gws-section-head">
             <span>🔑 Пароль входа</span>
@@ -310,7 +316,6 @@
           </form>
         </div>
 
-        <!-- Режим невидимки Да / Нет -->
         <div class="gws-section">
           <div class="gws-section-head">
             <span>🕵️ Режим невидимки</span>
@@ -332,6 +337,17 @@
       </div>
     `;
     document.body.appendChild(ov);
+
+    syncUserEmail().then(() => {
+      const disp = document.getElementById("gwsEmailDisplay");
+      if (disp) disp.textContent = currentEmail || "не указана";
+    });
+    syncInvisibleState().then(() => {
+      const yesBtn = document.getElementById("gwsInvisYesBtn");
+      const noBtn = document.getElementById("gwsInvisNoBtn");
+      if (yesBtn) yesBtn.className = "gws-toggle-btn " + (isInvisibleMode ? "active-yes" : "");
+      if (noBtn) noBtn.className = "gws-toggle-btn " + (!isInvisibleMode ? "active-no" : "");
+    });
 
     const statusEl = document.getElementById("gwsSettingsStatus");
     function showStatus(text, isOk) {
@@ -359,15 +375,17 @@
       const btn = document.getElementById("gwsSaveEmailBtn");
       btn.disabled = true;
       try {
-        const res = await fetch("/api/auth/change-email", {
+        const res = await fetchWithTimeout("/api/auth/change-email", {
           method: "POST",
           credentials: "same-origin",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ new_email: newEmail, password })
-        });
+        }, 6000);
         const data = await res.json().catch(() => ({}));
         if (res.ok) {
           currentEmail = data.email || newEmail;
+          const disp = document.getElementById("gwsEmailDisplay");
+          if (disp) disp.textContent = currentEmail;
           showStatus("Емаил успешно обновлён!", true);
           document.getElementById("gwsEmailForm").style.display = "none";
         } else {
@@ -387,12 +405,12 @@
       const btn = document.getElementById("gwsSavePassBtn");
       btn.disabled = true;
       try {
-        const res = await fetch("/api/auth/change-password", {
+        const res = await fetchWithTimeout("/api/auth/change-password", {
           method: "POST",
           credentials: "same-origin",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ current_password: currentPassword, new_password: newPassword })
-        });
+        }, 6000);
         const data = await res.json().catch(() => ({}));
         if (res.ok) {
           showStatus("Пароль успешно изменён!", true);
@@ -414,12 +432,12 @@
       yesBtn.disabled = true;
       noBtn.disabled = true;
       try {
-        const res = await fetch("/api/self-block", {
+        const res = await fetchWithTimeout("/api/self-block", {
           method: "POST",
           credentials: "same-origin",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ blocked: val })
-        });
+        }, 5000);
         if (!res.ok) throw new Error();
         isInvisibleMode = val;
         yesBtn.className = "gws-toggle-btn " + (val ? "active-yes" : "");
@@ -442,7 +460,6 @@
     document.getElementById("gwsInvisNoBtn").onclick = () => setInvisible(false);
   }
 
-  // Перехватываем вход в чат со двора и в читальне при включённом режиме Невидимки
   function hookChatEntries() {
     if (typeof window.openOnlineChatModal === "function" && !window.openOnlineChatModal._gwsHooked) {
       const origOnline = window.openOnlineChatModal;
@@ -468,7 +485,6 @@
       window.openBooksChatModal._gwsHooked = true;
     }
 
-    // Перехват кнопок на странице (чат со двора, чат в читальне)
     document.addEventListener("click", (e) => {
       if (!isInvisibleMode) return;
       const btn = e.target.closest("button, a, [data-zone]");
@@ -495,13 +511,13 @@
     showInvisibleChatWarning
   };
 
-  document.addEventListener("DOMContentLoaded", async () => {
+  document.addEventListener("DOMContentLoaded", () => {
     if (window.self !== window.top) return;
     injectStyles();
     shiftBottomRightCircleHelp();
     setTimeout(shiftBottomRightCircleHelp, 600);
     setTimeout(shiftBottomRightCircleHelp, 1800);
-    await syncInvisibleState();
+    syncInvisibleState();
     hookChatEntries();
   });
 

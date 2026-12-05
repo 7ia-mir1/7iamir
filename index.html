@@ -300,17 +300,35 @@
             'doroga_zveri_woman', 'doroga_zveri_obra_woman', 'doroga_les_woman', 'doroga_les_obra_woman'
         ];
 
-        const EMBEDDED_OZERO_WITH_STAND = 'embedded-index-000.jpeg';
+const EMBEDDED_OZERO_WITH_STAND = 'embedded-index-000.jpeg';
 
         function loadSmartImage(key) {
+            if (images[key] && images[key].src) return;
             const imageName = key === 'ozero' ? EMBEDDED_OZERO_WITH_STAND : `${key}.jpeg`;
             const img = new Image();
             images[key] = img;
-            window.GornitsaContent.resolveImage(imageName, `images/${imageName}`)
-                .then(source => { img.src = source; });
+            img.src = `images/${imageName}`;
+            if (window.GornitsaContent && typeof window.GornitsaContent.resolveImage === 'function') {
+                window.GornitsaContent.resolveImage(imageName, `images/${imageName}`)
+                    .then(source => {
+                        if (source && source !== img.src) img.src = source;
+                    })
+                    .catch(() => {});
+            }
         }
 
-        imageBaseNames.forEach(key => loadSmartImage(key));
+        const initialLoc = new URLSearchParams(window.location.search).get('loc') ||
+            sessionStorage.getItem('GORNITSA_LAST_LOC') || 'izba';
+        if (initialLoc === 'izba') {
+            loadSmartImage('izba_man');
+            loadSmartImage('izba_woman');
+        } else {
+            loadSmartImage(initialLoc);
+        }
+
+        setTimeout(() => {
+            imageBaseNames.forEach(key => loadSmartImage(key));
+        }, 1500);
 
         function updateHeartHover(isHovered) {
             heartHovered = isHovered;
@@ -2050,8 +2068,9 @@ function openSundukArchiveWithFee() {
 <script src="diagnostika-texts.js?v=20261202"></script>
 <script src="diagnostika.js?v=20261202"></script>
 <script src="archiv.js"></script>
-<script src="scene-controls.js?v=2"></script>
 <script src="js/world-settings.js"></script>
+<script src="scene-controls.js?v=2"></script>
+
     
     
 </body>
