@@ -5,6 +5,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let selectedBirthDate = '';
   let pendingEmail = '';
+  let selectedGender = 'man';
 
   // Элементы пошаговой воронки
   const step1 = document.getElementById('step1');
@@ -13,6 +14,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const step1Form = document.getElementById('step1Form');
   const step2Form = document.getElementById('step2Form');
   const step3Form = document.getElementById('step3Form');
+  const genderSelect = document.getElementById('genderSelect');
   const birthDateInput = document.getElementById('birthDateInput');
   const regEmailInput = document.getElementById('regEmailInput');
   const regCodeInput = document.getElementById('regCodeInput');
@@ -67,18 +69,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
   openLoginBtn.addEventListener('click', () => openModal(loginModal));
 
-  // ШАГ 1 -> ШАГ 2 (дата рождения -> тизер + запрос почты)
+  // ШАГ 1 -> ШАГ 2 (пол + дата рождения -> тизер + запрос почты)
   step1Form.addEventListener('submit', (e) => {
     e.preventDefault();
     const rawDate = birthDateInput.value;
     if (!rawDate) return;
 
+    selectedGender = genderSelect && genderSelect.value === 'woman' ? 'woman' : 'man';
     selectedBirthDate = rawDate;
     const [year, month, day] = rawDate.split('-');
     const formatted = `${day}.${month}.${year}`;
+    const genderText = selectedGender === 'woman' ? 'Женщина' : 'Мужчина';
 
     teaserBox.innerHTML = `
-      <strong>Дата принята: ${formatted}</strong><br />
+      <strong>Данные приняты: ${genderText}, ${formatted}</strong><br />
       Основа расчёта готова. Внутри Горницы вас уже ждут два подарка:
       код вашей второй половинки и неожиданный сюрприз.
     `;
@@ -113,8 +117,10 @@ document.addEventListener('DOMContentLoaded', () => {
     regMessage.classList.add('hidden');
 
     const bonusDraft = {
+      gender: selectedGender,
       birthDate: selectedBirthDate,
-      self_birth_date: selectedBirthDate
+      self_birth_date: selectedBirthDate,
+      giftsReadyInIzba: true
     };
 
     try {
@@ -173,8 +179,10 @@ document.addEventListener('DOMContentLoaded', () => {
     verifyMessage.classList.add('hidden');
 
     const bonusDraft = {
+      gender: selectedGender,
       birthDate: selectedBirthDate,
-      self_birth_date: selectedBirthDate
+      self_birth_date: selectedBirthDate,
+      giftsReadyInIzba: true
     };
 
     try {
@@ -192,9 +200,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (res.ok) {
         try {
+          const payload = {
+            gender: selectedGender,
+            birthDate: selectedBirthDate,
+            self_birth_date: selectedBirthDate,
+            giftsReadyInIzba: true
+          };
           if (selectedBirthDate) {
             localStorage.setItem('mirasvet_birth_date', selectedBirthDate);
           }
+          localStorage.setItem('mirasvet_gender', selectedGender);
+          localStorage.setItem('GORNITSA_FIRST_VISIT_BONUS', JSON.stringify(payload));
+          sessionStorage.setItem('GORNITSA_FIRST_VISIT_BONUS', JSON.stringify(payload));
         } catch {}
 
         const passNote = data.generated_password

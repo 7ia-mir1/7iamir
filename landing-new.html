@@ -53,20 +53,27 @@
     </div>
   </section>
 
-  <!-- ЭКРАН 2: ПОШАГОВАЯ ВОРОНКА (Дата -> Почта -> Код из письма) -->
+  <!-- ЭКРАН 2: ПОШАГОВАЯ ВОРОНКА (Пол + Дата -> Почта -> Код из письма) -->
   <section class="funnel-section" id="funnel">
     <div class="container">
       <div class="funnel-card">
         <div class="ornament-line" aria-hidden="true"><span>❖</span></div>
 
-        <!-- ШАГ 1: Только дата рождения -->
+        <!-- ШАГ 1: Пол и дата рождения -->
         <div id="step1" class="funnel-step">
           <h2>Первый шаг к вашей половинке</h2>
           <p class="section-sub">
-            Укажите только свою дату рождения — система подготовит два подарка в вашей Горнице: код вашей второй половинки и неожиданный сюрприз.
+            Укажите свой пол и дату рождения — система подготовит два подарка в вашей Горнице: код вашей второй половинки и неожиданный сюрприз.
           </p>
 
           <form id="step1Form" class="inline-form">
+            <label class="field-group">
+              <span>Ваш пол</span>
+              <select id="genderSelect" required style="padding:12px 14px; border-radius:10px; border:1px solid rgba(212,175,55,0.45); background:#1c130d; color:#f7ebd6; font-size:16px;">
+                <option value="man">Мужчина</option>
+                <option value="woman">Женщина</option>
+              </select>
+            </label>
             <label class="field-group">
               <span>Ваша дата рождения</span>
               <input type="date" id="birthDateInput" required max="2010-12-31" min="1930-01-01" />
@@ -256,6 +263,7 @@
     </div>
   </div>
 
+  <script src="js/soulmate-engine.js"></script>
   <script src="js/landing-new.js"></script>
   <script src="js/landing-password-reset.js"></script>
 </body>
