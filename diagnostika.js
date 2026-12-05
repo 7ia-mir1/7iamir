@@ -790,7 +790,63 @@ renderBloodHelper('p1');
         const overlay = ensureModal();
         document.getElementById('diagModalTitle').textContent = 'Диагностика пар';
         overlay.classList.add('open');
-        await loadConfig();
+await loadConfig();
         resetAll();
+    };
+
+    window.getDiagnostikaConfig = async function () {
+        if (!mergedConfig) {
+            await loadConfig();
+        }
+        return mergedConfig;
+    };
+
+    window.buildDiagnostikaReportForPair = async function ({ viewerGender, p1Date, p2Date, blood = '1', bloodSkipped = false, customHeaderHtml = null }) {
+        if (!mergedConfig) {
+            await loadConfig();
+        }
+        const prevState = state;
+        try {
+            const parseDate = (str) => {
+                const [y, m, d] = String(str || '').split('-').map(Number);
+                return { y, m, d };
+            };
+            const d1 = parseDate(p1Date);
+            const d2 = parseDate(p2Date);
+            if (!d1.y || !d1.m || !d1.d || !d2.y || !d2.m || !d2.d) return null;
+
+            const z1 = detectFixedZodiac(d1.d, d1.m, mergedConfig.transitions);
+            const z2 = detectFixedZodiac(d2.d, d2.m, mergedConfig.transitions);
+            const v = viewerGender === 'woman' || viewerGender === 'W' ? 'W' : 'M';
+            const opp = v === 'M' ? 'W' : 'M';
+
+            state = {
+                viewer: v,
+                p1: {
+                    gender: v, month: d1.m, day: d1.d, year: d1.y,
+                    zodiac: z1.sign, decade: z1.decade,
+                    needsKfm: false, kfmConfirmed: true, yearConfirmed: true,
+                    blood: bloodSkipped ? '' : String(blood),
+                    bloodSkipped: Boolean(bloodSkipped)
+                },
+                p2: {
+                    gender: opp, month: d2.m, day: d2.d, year: d2.y,
+                    zodiac: z2.sign, decade: z2.decade,
+                    needsKfm: false, kfmConfirmed: true, yearConfirmed: true,
+                    blood: bloodSkipped ? '' : String(blood),
+                    bloodSkipped: Boolean(bloodSkipped)
+                }
+            };
+            const result = buildDiagnosticReport();
+            if (customHeaderHtml !== null && result && result.reportHtml) {
+                result.reportHtml = result.reportHtml.replace(
+                    /<div style="margin-bottom:14px; padding:10px 14px; background:#f3e9dc;[\s\S]*?<\/div>/,
+                    customHeaderHtml
+                );
+            }
+            return result;
+        } finally {
+            state = prevState;
+        }
     };
 })();

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Цыганка на Площади — Напоминание кода второй половинки</title>
+    <title>Цыганка на Площади — Предсказание о второй половинке</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -18,7 +18,7 @@
             justify-content: center;
         }
         .gypsy-scroll {
-            width: min(980px, 96vw);
+            width: min(1020px, 96vw);
             height: 94vh;
             overflow-y: auto;
             background: radial-gradient(circle at 30% 20%, rgba(255, 248, 232, 0.99) 0%, rgba(238, 212, 172, 0.99) 65%, rgba(208, 172, 120, 1) 100%);
@@ -26,7 +26,7 @@
             outline: 2px solid #d4af37;
             border-radius: 16px;
             box-shadow: inset 0 0 45px rgba(99, 35, 59, 0.35), 0 20px 60px rgba(0, 0, 0, 0.95);
-            padding: 20px 32px;
+            padding: 20px 28px;
         }
         .top-row {
             display: flex;
@@ -64,37 +64,44 @@
             background: rgba(255, 252, 244, 0.88);
             border: 2.5px solid #63233b;
             border-radius: 14px;
-            padding: 24px;
+            padding: 22px 26px;
             margin-bottom: 20px;
         }
+        /* Компактная шапка: уменьшенный портрет слева, просторная зона приветствия справа */
         .gypsy-content-layout {
             display: grid;
-            grid-template-columns: 1fr 240px;
+            grid-template-columns: 155px 1fr;
             gap: 24px;
             align-items: start;
         }
-        @media (max-width: 740px) {
+        @media (max-width: 720px) {
             .gypsy-content-layout { grid-template-columns: 1fr; }
         }
+        .gypsy-portrait-col {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
         .gypsy-portrait-frame {
-            width: 230px;
-            height: 295px;
-            border: 4px solid #63233b;
-            outline: 2.5px solid #d4af37;
-            border-radius: 14px;
+            width: 145px;
+            height: 185px;
+            border: 3px solid #63233b;
+            outline: 2px solid #d4af37;
+            border-radius: 12px;
             overflow: hidden;
             background: #2b1409;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.35);
         }
         .gypsy-portrait-frame canvas { width: 100%; height: 100%; display: block; }
         .gypsy-speech {
-            font-size: 17.5px;
+            font-size: 17px;
             font-style: italic;
             line-height: 1.55;
             color: #4a1529;
-            margin: 12px 0 18px 0;
+            margin: 10px 0 16px 0;
             background: rgba(212, 175, 55, 0.16);
             border-left: 4px solid #63233b;
-            padding: 14px 18px;
+            padding: 12px 16px;
             border-radius: 8px;
         }
         .gild-btn {
@@ -102,24 +109,61 @@
             color: #1c0f06;
             border: 2.5px solid #4a1529;
             border-radius: 12px;
-            padding: 14px 26px;
+            padding: 13px 24px;
             font-family: 'Georgia', serif;
-            font-size: 17px;
+            font-size: 16.5px;
             font-weight: bold;
             cursor: pointer;
-            box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.35);
         }
         .gild-btn:hover { transform: scale(1.02); }
+        /* Центрированный блок диагностики с умеренными полями слева и справа */
         .soulmate-card {
             display: none;
-            margin-top: 20px;
+            max-width: 720px;
+            margin: 22px auto 6px auto;
             background: linear-gradient(180deg, #fffdf7 0%, #f5e6c8 100%);
             border: 3px solid #63233b;
             outline: 2px solid #d4af37;
             border-radius: 14px;
-            padding: 22px 24px;
+            padding: 24px 34px;
             font-size: 16.5px;
             line-height: 1.6;
+            box-shadow: 0 8px 24px rgba(43, 23, 8, 0.18);
+        }
+        @media (max-width: 640px) {
+            .soulmate-card { padding: 18px 16px; }
+        }
+        .blood-choice-card {
+            background: rgba(255, 253, 247, 0.95);
+            border: 1.5px solid #8b5a2b;
+            border-radius: 10px;
+            padding: 14px 16px;
+            margin-bottom: 12px;
+        }
+        .blood-pick-btn {
+            background: linear-gradient(180deg, #63233b 0%, #3d1222 100%);
+            color: #ffe599;
+            border: 1.5px solid #d4af37;
+            border-radius: 8px;
+            padding: 8px 18px;
+            font-family: 'Georgia', serif;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+        .blood-secondary-btn {
+            background: #e8d5b5;
+            color: #3a1f0b;
+            border: 1.5px solid #8b5a2b;
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-family: 'Georgia', serif;
+            font-size: 15.5px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 8px;
         }
         .detective-banner {
             background: #2b1708;
@@ -130,7 +174,7 @@
             font-weight: bold;
             font-size: 16.5px;
             text-align: center;
-            margin: 10px 0;
+            margin: 16px 0 10px 0;
         }
         .go-detective-btn {
             display: inline-block;
@@ -155,14 +199,15 @@
         }
     </style>
     <link rel="stylesheet" href="responsive.css">
+    <link rel="stylesheet" href="diagnostika.css">
 </head>
 <body>
     <div class="gypsy-scroll">
         <div class="top-row">
             <div>
-                <h1 style="margin:0; font-size:25px; color:#4a1529;">🔮 Цыганка Рада — Напоминание кода второй половинки</h1>
-                <div style="font-size:14.5px; color:#5a3818; margin-top:3px;">
-                    Дай 1 монету — и Цыганка напомнит точный код твоей второй половинки!
+                <h1 id="gypPageTitle" style="margin:0; font-size:24px; color:#4a1529;">🔮 Цыганка Рада</h1>
+                <div id="gypPageSubtitle" style="font-size:14.5px; color:#5a3818; margin-top:3px;">
+                    Позолоти ручку 1 монеткой — узнай о жизни со своей второй половинкой!
                 </div>
             </div>
             <div class="status-pills">
@@ -174,13 +219,19 @@
 
         <div class="gypsy-stage">
             <div class="gypsy-content-layout">
+                <div class="gypsy-portrait-col">
+                    <div class="gypsy-portrait-frame">
+                        <canvas id="gypsyPortraitCanvas" width="145" height="185"></canvas>
+                    </div>
+                    <div style="margin-top:6px; font-size:13.5px; font-weight:bold; color:#4a1529; text-align:center;">Цыганка на Площади</div>
+                </div>
+
                 <div>
-                    <h2 style="margin:0; color:#4a1529; font-size:23px;">«Позолоти ручку одной монеткой, милый человек!»</h2>
-                    <div class="gypsy-speech">
-                        «Давай всего <b>1 монету</b>, дорогой гость — напомню тебе код твоей второй половинки, числа, месяцы и годы её рождения, да подскажу, кто её ищет в нашей волшебной стране!»
+                    <h2 id="gypHeading" style="margin:0; color:#4a1529; font-size:21px;">«Позолоти ручку одной монеткой, милый человек!»</h2>
+                    <div class="gypsy-speech" id="gypIntroSpeech">
+                        «Позолоти ручкой, 1 монетку, — скажу тебе, как ты будешь жить со своей второй половинкой и подскажу, среди кого искать тебе её, и кто поможет тебе в нашей волшебной стране!»
                     </div>
 
-                    <!-- Если дата рождения или пол ещё не сохранены — просим указать -->
                     <div class="fallback-inputs" id="gypsyFallbackBox">
                         <div style="font-weight:bold; margin-bottom:8px;">Уточни свои данные для расчёта:</div>
                         <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
@@ -193,25 +244,61 @@
                     </div>
 
                     <button class="gild-btn" id="gildBtn" onclick="payOneCoinToGypsy()">
-                        🪙 Дать 1 монету и напомнить код второй половинки
+                        🪙 Позолотить ручку (1 монета)
                     </button>
-
-                    <div class="soulmate-card" id="soulmateCard"></div>
-                </div>
-
-                <div style="display:flex; flex-direction:column; align-items:center;">
-                    <div class="gypsy-portrait-frame">
-                        <canvas id="gypsyPortraitCanvas" width="230" height="295"></canvas>
-                    </div>
-                    <div style="margin-top:8px; font-size:14px; font-weight:bold; color:#4a1529;">Цыганка на Площади</div>
                 </div>
             </div>
+
+            <!-- Центрированная карточка вопросов и диагностики -->
+            <div class="soulmate-card" id="soulmateCard"></div>
         </div>
     </div>
 
     <script src="wallet.js"></script>
+    <script src="diagnostika-data.js?v=20261202"></script>
+    <script src="diagnostika-texts.js?v=20261202"></script>
+    <script src="diagnostika.js?v=20261202"></script>
     <script src="js/soulmate-engine.js"></script>
     <script>
+        const DEFAULT_GYPSY_TEXTS = {
+            pageTitle: '🔮 Цыганка Рада',
+            pageSubtitle: 'Позолоти ручку 1 монеткой — узнай о жизни со своей второй половинкой!',
+            heading: '«Позолоти ручку одной монеткой, милый человек!»',
+            introSpeech: '«Позолоти ручкой, 1 монетку, — скажу тебе, как ты будешь жить со своей второй половинкой и подскажу, среди кого искать тебе её, и кто поможет тебе в нашей волшебной стране!»',
+            payBtnText: '🪙 Позолотить ручку (1 монета)',
+            bloodPrompt: '«Но скажу тебе много больше, если узнаешь себя из четырёх моих вопросов, кто ты из них:»',
+            bloodSkippedSpeech: '«Не охоч ты размышлять, мил человек, а потому не всё тебе скажу... но, запомни, что вы одной группы крови, и, слушай:»',
+            bloodPickedSpeech: '«У обоих вас одна группа крови ({blood}-я) — слушай же, как сложится ваша жизнь:»',
+            detectiveBanner: '🕵️‍♂️ Вторую половинку ищет наш местный детектив',
+            detectiveBtnText: '🕵️‍♂️ Перейти к анкете Детектива на Площади'
+        };
+
+        let gypsyTexts = { ...DEFAULT_GYPSY_TEXTS };
+        let currentGypsyCalc = null;
+        let currentGypsyGender = 'man';
+        let currentGypsyBirthDate = '';
+        let currentDiagCfg = null;
+
+        async function loadGypsyTextsFromAdmin() {
+            try {
+                const res = await fetch('/api/content', { cache: 'no-store' });
+                if (!res.ok) return;
+                const data = await res.json();
+                const raw = data && data.texts && data.texts.gypsy_texts_json;
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed === 'object') {
+                        gypsyTexts = { ...DEFAULT_GYPSY_TEXTS, ...parsed };
+                    }
+                }
+            } catch (e) {}
+            document.getElementById('gypPageTitle').textContent = gypsyTexts.pageTitle;
+            document.getElementById('gypPageSubtitle').textContent = gypsyTexts.pageSubtitle;
+            document.getElementById('gypHeading').textContent = gypsyTexts.heading;
+            document.getElementById('gypIntroSpeech').textContent = gypsyTexts.introSpeech;
+            document.getElementById('gildBtn').textContent = gypsyTexts.payBtnText;
+        }
+
         function loadGypsyPortraitFromPloshad() {
             const canvas = document.getElementById('gypsyPortraitCanvas');
             if (!canvas) return;
@@ -252,6 +339,36 @@
             return { birthDate, gender: gender === 'woman' ? 'woman' : 'man' };
         }
 
+        function buildPartnerDatesLine(calc) {
+            const datesStr = calc.formattedDates.length ? calc.formattedDates.join(' / ') : 'уточняется у Детектива';
+            const yearsStr = calc.partnerYears.join(', ');
+            return `${datesStr} (год рождения: ${yearsStr})`;
+        }
+
+        async function chargeOneCoinWalletOrBank() {
+            if (!window.GornitsaWallet) return false;
+            const st = GornitsaWallet.state;
+            if (Number(st.cashBalance) >= 1) {
+                const r = GornitsaWallet.payCash(1, 'gypsy', 'Цыганке: предсказание о второй половинке (1 монета)');
+                return Boolean(r && r.ok);
+            }
+            if (Number(st.bankBalance) >= 1) {
+                st.bankBalance = Number(st.bankBalance) - 1;
+                if (Array.isArray(st.history)) {
+                    st.history.unshift({
+                        date: new Date().toLocaleString('ru-RU'),
+                        type: 'expense',
+                        amount: -1,
+                        source: 'bank',
+                        note: 'Цыганке со счёта в Банке (1 монета)'
+                    });
+                }
+                if (typeof GornitsaWallet.save === 'function') GornitsaWallet.save();
+                return true;
+            }
+            return false;
+        }
+
         async function payOneCoinToGypsy() {
             const saved = getSavedUserBirthAndGender();
             const fbBox = document.getElementById('gypsyFallbackBox');
@@ -267,19 +384,9 @@
                 return;
             }
 
-            // Списываем 1 монету (сначала из кошелька, если нет — со счёта в банке)
-            let paid = false;
-            if (window.GornitsaWallet && GornitsaWallet.state.cashBalance >= 1) {
-                const r = GornitsaWallet.payCash(1, 'gypsy', 'Цыганке: напоминание кода второй половинки (1 монета)');
-                paid = r && r.ok;
-            } else if (window.GornitsaWallet && GornitsaWallet.state.bankBalance >= 1) {
-                GornitsaWallet.state.bankBalance -= 1;
-                GornitsaWallet.save();
-                paid = true;
-            }
-
+            const paid = await chargeOneCoinWalletOrBank();
             if (!paid) {
-                alert('У вас не хватает даже 1 монеты! Загляните в Кабинет труда или в Горницу.');
+                alert('У вас не хватает даже 1 монеты ни в кошельке, ни в Банке! Загляните в Кабинет труда или в Горницу.');
                 return;
             }
 
@@ -291,41 +398,113 @@
             const calc = window.GornitsaSoulmateEngine.calculateSoulmate({ gender, birthDate });
             if (!calc) return;
 
+            currentGypsyCalc = calc;
+            currentGypsyGender = gender;
+            currentGypsyBirthDate = birthDate;
+            currentDiagCfg = window.getDiagnostikaConfig ? await window.getDiagnostikaConfig() : (window.DIAGNOSTIKA_DEFAULT_DATA || {});
+
             document.getElementById('gildBtn').style.display = 'none';
             fbBox.style.display = 'none';
 
-            const datesStr = calc.formattedDates.length ? calc.formattedDates.join(' / ') : 'уточняется у Детектива';
-            const yearsStr = calc.partnerYears.join(', ');
+            renderBloodQuestionsStep(false);
+        }
+
+        function renderBloodQuestionsStep(showDetailed) {
+            const calc = currentGypsyCalc;
+            const cfg = currentDiagCfg || {};
+            const bloodMap = showDetailed ? (cfg.bloodFull || {}) : (cfg.bloodShort || {});
+            const datesLine = buildPartnerDatesLine(calc);
+
+            let cardsHtml = '';
+            ['1', '2', '3', '4'].forEach((g) => {
+                cardsHtml += `
+                    <div class="blood-choice-card">
+                        <div style="font-weight:bold; color:#4a1529; margin-bottom:6px;">Вариант ${g}:</div>
+                        <div style="font-size:15.5px;">${bloodMap[g] || ''}</div>
+                        <button type="button" class="blood-pick-btn" onclick="showGypsyFinalReport('${g}', false)">
+                            Узнаю себя здесь
+                        </button>
+                    </div>
+                `;
+            });
+
+            const bottomActionHtml = !showDetailed
+                ? `<button type="button" class="blood-secondary-btn" onclick="renderBloodQuestionsStep(true)">Не узнаю себя</button>`
+                : `<button type="button" class="blood-secondary-btn" onclick="showGypsyFinalReport('', true)">Всё равно не узнаю себя</button>`;
 
             const card = document.getElementById('soulmateCard');
             card.style.display = 'block';
             card.innerHTML = `
-                <div class="detective-banner">🕵️‍♂️ Вторую половинку ищет наш местный детектив</div>
-
-                <p><b>Ваши данные:</b> ${calc.genderLabel}, ${calc.formattedBirthDate} (${calc.userZodiac})</p>
-                <p style="font-size:17.5px; color:#7a1c08; font-weight:bold;">
-                    Ваша вторая половинка (${calc.partnerGenderLabel}) находится среди рождённых:
+                <p style="margin-top:0;"><b>Рождение твоё:</b> ${calc.formattedBirthDate}</p>
+                <p style="font-size:17px; color:#7a1c08; font-weight:bold;">
+                    А половинка твоя среди рождённых: <span style="color:#1b4d1b;">${datesLine}</span>
                 </p>
-                <p style="font-size:17px; font-weight:bold; color:#1b4d1b;">
-                    📅 ${datesStr}<br>
-                    🗓 Год рождения: ${yearsStr}<br>
-                    🩸 Группа крови у вас одинаковая.
-                </p>
-                ${calc.specialRuleApplied ? `<p style="font-size:13.5px; color:#6e4119;">* Учтена поправка по вашему году рождения: отобраны партнёрши только вашего знака Зодиака (${calc.userZodiac}).</p>` : ''}
+                ${calc.specialRuleApplied ? `<p style="font-size:13.5px; color:#6e4119;">* Учтена поправка по вашему году рождения.</p>` : ''}
 
-                <div style="background:rgba(255,253,247,0.9); border:1.5px solid #8b5a2b; border-radius:10px; padding:12px 14px; margin:12px 0; font-size:15px;">
-                    <div style="font-weight:bold; color:#4a1529; margin-bottom:6px;">В этом случае ваши взаимоотношения (полный расклад):</div>
-                    ${calc.diagnosticsBreakdown.map(line => `<div style="margin-bottom:5px;">${line}</div>`).join('')}
+                <div class="gypsy-speech" style="margin-top:14px;">
+                    ${gypsyTexts.bloodPrompt}
                 </div>
 
-                <div class="detective-banner">🕵️‍♂️ Вторую половинку ищет наш местный детектив</div>
+                ${cardsHtml}
+
+                <div style="text-align:center; margin-top:10px;">
+                    ${bottomActionHtml}
+                </div>
+            `;
+        }
+
+        async function showGypsyFinalReport(selectedBlood, skippedBlood) {
+            const calc = currentGypsyCalc;
+            if (!calc) return;
+
+            const datesLine = buildPartnerDatesLine(calc);
+            const customHeaderHtml = `
+                <div style="margin-bottom:14px; padding:12px 16px; background:#f3e9dc; border-radius:8px; border:1px solid #c9b393; color:#000; font-size:16px;">
+                    <b>Твоё рождение:</b> ${calc.formattedBirthDate}, а половинка твоя пришла в этот мир: <b>${datesLine}</b>.<br>
+                    <b>И такие между вами будут отношения в семье:</b>
+                </div>
+            `;
+
+            let fullDiagHtml = '';
+            if (window.buildDiagnostikaReportForPair && calc.candidateDMs.length && calc.partnerYears.length) {
+                const [pd, pm] = calc.candidateDMs[0].split('.').map(Number);
+                const py = calc.partnerYears[0];
+                const p2Iso = `${py}-${String(pm).padStart(2, '0')}-${String(pd).padStart(2, '0')}`;
+                const diagRes = await window.buildDiagnostikaReportForPair({
+                    viewerGender: currentGypsyGender,
+                    p1Date: currentGypsyBirthDate,
+                    p2Date: p2Iso,
+                    blood: selectedBlood || '1',
+                    bloodSkipped: Boolean(skippedBlood),
+                    customHeaderHtml
+                });
+                if (diagRes && diagRes.reportHtml) {
+                    fullDiagHtml = diagRes.reportHtml;
+                }
+            }
+
+            const gypsyNoteHtml = skippedBlood
+                ? `<div class="gypsy-speech">${gypsyTexts.bloodSkippedSpeech}</div>`
+                : `<div class="gypsy-speech">${gypsyTexts.bloodPickedSpeech.replace('{blood}', selectedBlood)}</div>`;
+
+            const card = document.getElementById('soulmateCard');
+            card.style.display = 'block';
+            card.innerHTML = `
+                ${gypsyNoteHtml}
+
+                <div style="margin:10px 0;">
+                    ${fullDiagHtml}
+                </div>
+
+                <div class="detective-banner">${gypsyTexts.detectiveBanner}</div>
 
                 <div style="text-align:center;">
                     <button class="go-detective-btn" onclick="window.location.href='detektiv.html'">
-                        🕵️‍♂️ Перейти к анкете Детектива на Площади
+                        ${gypsyTexts.detectiveBtnText}
                     </button>
                 </div>
             `;
+            card.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
         function closeGypsy() {
@@ -333,6 +512,7 @@
             else window.location.href = 'index.html?loc=ploshad';
         }
 
+        loadGypsyTextsFromAdmin();
         renderGypsyHeader();
         loadGypsyPortraitFromPloshad();
         const savedInit = getSavedUserBirthAndGender();
