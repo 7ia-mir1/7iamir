@@ -1051,10 +1051,24 @@ function openSundukArchiveWithFee() {
             window.open('yaga_chat.html?mode=scene&return=ozero&gender=' + encodeURIComponent(userGender), '_blank');
         }
 
-        function gameLoop() {
-            drawOverlays();
-            requestAnimationFrame(gameLoop); 
-            }
+function gameLoop() {
+         animTime += 0.03;
+         ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+         const img = getCurrentBgImage();
+
+         if (img && img.complete && img.naturalWidth !== 0) {
+             const rect = getImageRenderRect(img);
+             ctx.drawImage(img, rect.x, rect.y, rect.w, rect.h);
+             drawSceneAdditions(img, rect);
+         } else {
+             ctx.fillStyle = '#1e140c';
+             ctx.fillRect(0, 0, canvas.width, canvas.height);
+         }
+
+         drawOverlays();
+         requestAnimationFrame(gameLoop);
+     }
 
         function drawOverlays() {
             let pulse = Math.sin(animTime * 2.4) * 0.18 + 0.82;
