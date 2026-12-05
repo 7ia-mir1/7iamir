@@ -326,9 +326,9 @@ const EMBEDDED_OZERO_WITH_STAND = 'embedded-index-000.jpeg';
             loadSmartImage(initialLoc);
         }
 
-        setTimeout(() => {
-            imageBaseNames.forEach(key => loadSmartImage(key));
-        }, 1500);
+         setTimeout(() => {
+         loadSmartImage('dvor');
+          }, 800);
 
         function updateHeartHover(isHovered) {
             heartHovered = isHovered;
@@ -623,6 +623,12 @@ function openSundukArchiveWithFee() {
         }
 
         function switchLocation(loc) {
+            if (loc === 'izba') {
+                loadSmartImage('izba_man');
+                loadSmartImage('izba_woman');
+            } else {
+                loadSmartImage(loc);
+            }
             sessionStorage.removeItem('GORNITSA_ROAD_STATE');
             if (loc === 'ozero') {
                 sessionStorage.removeItem('GORNITSA_INDEX_MODAL');
