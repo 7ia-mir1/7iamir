@@ -44,8 +44,8 @@
                 display: flex;
                 flex-direction: column;
                 align-items: center;
-                gap: 7px;
-                padding: 10px 6px;
+                gap: 6px;
+                padding: 8px 6px;
                 background: rgba(43, 23, 8, 0.92);
                 border: 2px solid #d4af37;
                 border-right: none;
@@ -53,13 +53,13 @@
                 box-shadow: -3px 4px 16px rgba(0, 0, 0, 0.6);
             }
             .gsc-btn {
-                width: 42px;
-                height: 42px;
+                width: 40px;
+                height: 40px;
                 border-radius: 9px;
                 border: 2px solid #d4af37;
                 background: #fffdf7;
                 color: #000000;
-                font-size: 20px;
+                font-size: 19px;
                 font-weight: bold;
                 line-height: 1;
                 cursor: pointer;
@@ -73,16 +73,27 @@
                 background: #ffe599;
                 transform: scale(1.08);
             }
+            .gsc-btn.gsc-exit-btn {
+                background: #ffe4e1;
+                border-color: #e05252;
+            }
+            .gsc-btn.gsc-exit-btn:hover {
+                background: #ffc9c2;
+            }
+            .gsc-btn.gsc-settings-btn {
+                background: #fef3c7;
+                border-color: #f59e0b;
+            }
             .gsc-btn.gsc-zoom-btn {
                 width: 36px;
-                height: 30px;
-                font-size: 18px;
+                height: 28px;
+                font-size: 17px;
             }
             .gsc-divider {
                 width: 28px;
                 height: 2px;
                 background: rgba(212, 175, 55, 0.55);
-                margin: 2px 0;
+                margin: 1px 0;
             }
             .gsc-zoom-label {
                 font-family: Arial, sans-serif;
@@ -107,7 +118,6 @@
             .gsc-btn.gsc-unread-blink {
                 animation: gscGreenBlink 2s infinite !important;
             }
-            /* Масштабирование всех окон сайта через + / - на правой полоске */
             .modal.active,
             .lib-catalog-window,
             .magic-book-window,
@@ -133,7 +143,6 @@
             .gsc-dragging-win {
                 user-select: none !important;
             }
-            /* Плавающая мини-панель + / - в углу любой картинки при наведении */
             #gscImgZoomBar {
                 position: fixed;
                 z-index: 10099;
@@ -209,6 +218,10 @@
     }
 
     function openChatRoom(roomType) {
+        if (window.GornitsaWorldSettings && window.GornitsaWorldSettings.isInvisible()) {
+            window.GornitsaWorldSettings.showInvisibleChatWarning();
+            return;
+        }
         markSeen(roomType);
         if (roomType === 'books') {
             if (typeof window.openBooksChatModal === 'function') {
@@ -232,6 +245,8 @@
         strip.id = 'gornitsaRightStrip';
         strip.className = 'gsc-right-strip';
         strip.innerHTML = `
+            <button type="button" class="gsc-btn gsc-exit-btn" id="gscExitSiteBtn" title="Выйти из сайта">🚪</button>
+            <div class="gsc-divider"></div>
             <button type="button" class="gsc-btn" id="gscMusicBtn" title="Музыка / Граммофон">🎼</button>
             <button type="button" class="gsc-btn" id="gscSongsBtn" title="Песни / Кот Баюн">🎤</button>
             <button type="button" class="gsc-btn" id="gscClipsBtn" title="Клипы / Волшебное зеркало">🎞️</button>
@@ -243,8 +258,22 @@
             <button type="button" class="gsc-btn gsc-zoom-btn" id="gscZoomInBtn" title="Увеличить картинки и окна сайта">+</button>
             <span class="gsc-zoom-label" id="gscZoomLabel" title="Сбросить масштаб до 100%">${Math.round(currentZoom * 100)}%</span>
             <button type="button" class="gsc-btn gsc-zoom-btn" id="gscZoomOutBtn" title="Уменьшить картинки и окна сайта">−</button>
+            <div class="gsc-divider"></div>
+            <button type="button" class="gsc-btn gsc-settings-btn" id="gscSettingsBtn" title="Настройки (почта, пароль, режим невидимки)">⚙️</button>
         `;
         document.body.appendChild(strip);
+
+        document.getElementById('gscExitSiteBtn').onclick = () => {
+            if (window.GornitsaWorldSettings && typeof window.GornitsaWorldSettings.openExitModal === 'function') {
+                window.GornitsaWorldSettings.openExitModal();
+            }
+        };
+
+        document.getElementById('gscSettingsBtn').onclick = () => {
+            if (window.GornitsaWorldSettings && typeof window.GornitsaWorldSettings.openSettingsModal === 'function') {
+                window.GornitsaWorldSettings.openSettingsModal();
+            }
+        };
 
         document.getElementById('gscMusicBtn').onclick = () => openMiniMedia('gramophone');
         document.getElementById('gscSongsBtn').onclick = () => openMiniMedia('bayun');
@@ -271,6 +300,13 @@
     }
 
     async function pollChatUnread() {
+        if (window.GornitsaWorldSettings && window.GornitsaWorldSettings.isInvisible()) {
+            ['gscChatBooksBtn', 'gscChatPrivateBtn', 'gscChatPublicBtn'].forEach(id => {
+                const btn = document.getElementById(id);
+                if (btn) btn.classList.remove('gsc-unread-blink');
+            });
+            return;
+        }
         const chatOv = document.getElementById('onlineChatModalOverlay');
         const booksOv = document.getElementById('booksChatModalOverlay');
         if ((chatOv && chatOv.classList.contains('active')) || (booksOv && booksOv.classList.contains('active'))) return;
@@ -313,7 +349,6 @@
         } catch (e) {}
     }
 
-    // === СВОБОДНОЕ ПЕРЕМЕЩЕНИЕ ВСЕХ УМЕНЬШЕННЫХ (НЕ ВО ВЕСЬ ЭКРАН) ОКОН ПО ЭКРАНУ ===
     const DRAGGABLE_WINDOWS = [
         '.modal.active',
         '.lib-catalog-window',
@@ -406,7 +441,6 @@
         window.addEventListener('blur', endDrag);
     }
 
-    // === УВЕЛИЧЕНИЕ / УМЕНЬШЕНИЕ ЛЮБОЙ КАРТИНКИ НА САЙТЕ ПРЯМО НА МЕСТЕ ===
     function initInlineImageZoom() {
         let bar = document.getElementById('gscImgZoomBar');
         if (!bar) {
@@ -532,7 +566,6 @@
         injectStyles();
         initInlineImageZoom();
 
-        // Внутри iframe (чаты) и в админке правую полоску не рисуем
         const isEmbedded = (window.self !== window.top);
         const isAdminPage = /admin\.html/i.test(window.location.pathname || '');
         if (isEmbedded || isAdminPage) {
@@ -543,8 +576,6 @@
         applyZoom();
         initUniversalWindowDragging();
 
-        // На главной странице (index.html) следим за сменой локации:
-        // на первой картинке (izba / Горница) полоска скрыта, на всех остальных — видна.
         if (isIndexPage()) {
             setInterval(updateRightStripVisibility, 300);
         }
