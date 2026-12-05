@@ -427,6 +427,18 @@ async function handleAuth(request, env, pathname) {
       const threeDigitPassword = newThreeDigitPassword();
       const finalPasswordHash = await createPasswordHash(threeDigitPassword);
 
+let welcomeCoins = 1000;
+      try {
+        const cfgRow = await env.DB.prepare(
+          "SELECT value FROM site_content WHERE category = 'texts' AND content_key = 'soulmate_config_json'",
+        ).first();
+        if (cfgRow && cfgRow.value) {
+          const parsedCfg = JSON.parse(cfgRow.value);
+          const n = Number(parsedCfg.welcomeCoins);
+          if (Number.isFinite(n) && n >= 0) welcomeCoins = Math.round(n);
+        }
+      } catch (e) {}
+
       let newUserId = "";
       for (let attempt = 0; attempt < 3; attempt += 1) {
         const maxRow = await env.DB.prepare(
@@ -437,8 +449,8 @@ async function handleAuth(request, env, pathname) {
         try {
           await env.DB.prepare(
             `INSERT INTO users (id, email, password_hash, role, coins, updated_at)
-             VALUES (?, ?, ?, 'user', 800, ?)`,
-          ).bind(newUserId, email, finalPasswordHash, now).run();
+             VALUES (?, ?, ?, 'user', ?, ?)`,
+          ).bind(newUserId, email, finalPasswordHash, welcomeCoins, now).run();
           break;
         } catch (insertErr) {
           if (attempt === 2) throw insertErr;
@@ -655,7 +667,54 @@ async function handleAuth(request, env, pathname) {
       202,
     );
   }
+if (pathname === "/api/auth/change-email") {
+    const user = await getAuthSession(request, env);
+    if (!user) return errorResponse("Требуется вход.", 401);
+    const newEmail = typeof body.new_email === "string" ? body.new_email.trim().toLowerCase() : "";
+    const password = typeof body.password === "string" ? body.password : "";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail) || newEmail.length > 254 || !password) {
+      return errorResponse("Введите корректный новый адрес почты и текущий пароль.");
+    }
+    const dbUser = await env.DB.prepare(
+      "SELECT id, email, password_hash FROM users WHERE id = ?",
+    ).bind(user.id).first();
+    if (!dbUser || !await verifyPassword(password, dbUser.password_hash)) {
+      return errorResponse("Неверный текущий пароль.", 401);
+    }
+    if (dbUser.email === newEmail) {
+      return errorResponse("Этот адрес почты уже привязан к вашему аккаунту.");
+    }
+    const busy = await env.DB.prepare(
+      "SELECT id FROM users WHERE email = ? AND id <> ?",
+    ).bind(newEmail, user.id).first();
+    if (busy) {
+      return errorResponse("Этот адрес почты уже используется другим пользователем.", 409);
+    }
+    const now = Math.floor(Date.now() / 1000);
+    await env.DB.prepare("UPDATE users SET email = ?, updated_at = ? WHERE id = ?")
+      .bind(newEmail, now, user.id).run();
+    return authJsonResponse({ status: "ok", email: newEmail, message: "Почта успешно изменена." }, 200);
+  }
 
+  if (pathname === "/api/auth/change-password") {
+    const user = await getAuthSession(request, env);
+    if (!user) return errorResponse("Требуется вход.", 401);
+    const currentPassword = typeof body.current_password === "string" ? body.current_password : "";
+    const newPassword = typeof body.new_password === "string" ? body.new_password : "";
+    if (!currentPassword || newPassword.length < 3 || newPassword.length > 128) {
+      return errorResponse("Укажите текущий пароль и новый пароль (от 3 до 128 символов).");
+    }
+    const dbUser = await env.DB.prepare(
+      "SELECT id, password_hash FROM users WHERE id = ?",
+    ).bind(user.id).first();
+    if (!dbUser || !await verifyPassword(currentPassword, dbUser.password_hash)) {
+      return errorResponse("Неверный текущий пароль.", 401);
+    }
+    const now = Math.floor(Date.now() / 1000);
+    await env.DB.prepare("UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?")
+      .bind(await createPasswordHash(newPassword), now, user.id).run();
+    return authJsonResponse({ status: "ok", message: "Пароль успешно изменён." }, 200);
+  }
   if (pathname === "/api/auth/reset-password") {
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     const code = typeof body.code === "string" ? body.code.trim() : "";
@@ -2569,6 +2628,7 @@ async function handleWorkerRequest(request, env) {
         "/images/card-diagnostika.jpg",
         "/images/card-anonymity.jpg",
         "/images/card-yaga.jpg",
+        "/images/author.jpeg",
         "/images/author.jpg",
       ]);
       const isHtmlPage =
@@ -2588,8 +2648,10 @@ async function handleWorkerRequest(request, env) {
             return errorResponse("Требуются права администратора.", 403);
           }
           if (isHtmlPage) {
-            const loginUrl = new URL("/login.html", request.url);
-            loginUrl.searchParams.set("next", `${pathname}${requestUrl.search}`);
+            const loginUrl = new URL("/landing-new.html", request.url);
+            if (pathname !== "/") {
+              loginUrl.searchParams.set("next", `${pathname}${requestUrl.search}`);
+            }
             return Response.redirect(loginUrl, 302);
           }
           return errorResponse("Требуется вход.", 401);
