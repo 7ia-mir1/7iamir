@@ -225,11 +225,10 @@
             localStorage.setItem(claimedKey, '1');
             localStorage.setItem('GORNITSA_WELCOME_COINS_CLAIMED', '1');
         }
-        const bankNow = window.GornitsaWallet ? GornitsaWallet.state.bankBalance : coins;
+
         openWideGiftModal(
             '🎁 Подарок 2: Золотые монеты в Банке',
             `<p>На ваш счёт в Банке зачислен приветственный подарок — <b>${coins} золотых монет</b>!</p>
-             <p>Текущий баланс в Банке: <b>${bankNow} монет</b>.</p>
              <p>Вы можете обналичить часть монет в Банке на Площади и положить в мешочек на столе в Горнице.</p>`,
             () => {
                 gift2Viewed = true;
