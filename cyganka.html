@@ -452,30 +452,6 @@
             return `${datesStr} (год рождения: ${yearsStr})`;
         }
 
-        async function chargeOneCoinWalletOrBank() {
-            if (!window.GornitsaWallet) return false;
-            const st = GornitsaWallet.state;
-            if (Number(st.cashBalance) >= 1) {
-                const r = GornitsaWallet.payCash(1, 'gypsy', 'Цыганке: предсказание о второй половинке (1 монета)');
-                return Boolean(r && r.ok);
-            }
-            if (Number(st.bankBalance) >= 1) {
-                st.bankBalance = Number(st.bankBalance) - 1;
-                if (Array.isArray(st.history)) {
-                    st.history.unshift({
-                        date: new Date().toLocaleString('ru-RU'),
-                        type: 'expense',
-                        amount: -1,
-                        source: 'bank',
-                        note: 'Цыганке со счёта в Банке (1 монета)'
-                    });
-                }
-                if (typeof GornitsaWallet.save === 'function') GornitsaWallet.save();
-                return true;
-            }
-            return false;
-        }
-
         async function payOneCoinToGypsy() {
             const dateBox = document.getElementById('gypsyDateInputBox');
             const gypBirth = document.getElementById('gypBirthInput');
@@ -489,9 +465,15 @@
                 return;
             }
 
-            const paid = await chargeOneCoinWalletOrBank();
-            if (!paid) {
-                alert('У вас не хватает даже 1 монеты ни в кошельке, ни в Банке! Загляните в Кабинет труда или в Горницу.');
+            if (!window.GornitsaWallet) {
+                alert('Модуль кошелька не загружен.');
+                return;
+            }
+
+            // Строго наличная оплата из взятого с собой кошелька (со счёта Банка не списываем)
+            const payRes = GornitsaWallet.payCash(1, 'gypsy', 'Цыганке: предсказание о второй половинке (1 монета)');
+            if (!payRes || !payRes.ok) {
+                alert((payRes && payRes.msg) || 'Не удалось оплатить из кошелька.');
                 return;
             }
 

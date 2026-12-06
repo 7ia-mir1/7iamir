@@ -105,16 +105,7 @@ function openGypsyCheck() {
     window.location.href = 'cyganka.html';
 }
 
-async function openDetectiveOrGypsy() {
-    await window.GornitsaContent.ready;
-    if (localStorage.getItem('GORNITSA_DETECTIVE_PROFILE_V1')) {
-        showModal("Сыскное Агентство Детектива", window.GornitsaContent.text('secondVisitDetective'));
-        return;
-    }
-    if (!localStorage.getItem('GORNITSA_GYPSY_VISITED_V1')) {
-        window.location.href = 'cyganka.html';
-        return;
-    }
+function openDetectiveAgencyScene() {
     switchLocation('detektiv');
 }
 
@@ -199,7 +190,7 @@ const defaultZoneCoords = {
         { id: 'pl_bank', fx: 0.42, fy: 0.47, r: 46, label: "Банк", type: 'nav', action: () => switchLocation('bank') },
         { id: 'pl_kino', fx: 0.54, fy: 0.44, r: 46, label: "Кинотеатр", type: 'nav', action: () => switchLocation('kino') },
         { id: 'pl_chitalnya', fx: 0.67, fy: 0.43, r: 46, label: "Изба-читальня", type: 'nav', action: () => switchLocation('chitalnya') },
-        { id: 'pl_detektiv', fx: 0.82, fy: 0.40, r: 48, label: "Детективное агентство", type: 'nav', action: () => openDetectiveOrGypsy() },
+        { id: 'pl_detektiv', fx: 0.82, fy: 0.40, r: 48, label: "Детективное агентство", type: 'nav', action: () => openDetectiveAgencyScene() },
         { id: 'pl_nishiy', fx: 0.44, fy: 0.82, r: 45, label: "Нищий", type: 'info', action: () => window.openBeggarModal("modal.title.13", "modal.text.13") },
         { id: 'pl_trud_man', fx: 0.61, fy: 0.65, r: 50, label: "Можно заработать (Кабинет труда)", type: 'nav', action: () => switchLocation('trud') },
         { id: 'pl_gadalka', fx: 0.75, fy: 0.68, r: 48, label: "Цыганка-гадалка (Половинка)", type: 'nav', action: () => openGypsyCheck() }
@@ -803,7 +794,7 @@ function openYagaWithCashCheck() {
     if (!res.ok) {
         if (res.code === 'WALLET_FORGOTTEN') {
             showModal("modal.title.22", "modal.text.22");
-        } else if (res.code === 'NO_CASH') {
+        } else if (res.code === 'NO_CASH' || res.code === 'EMPTY_WALLET') {
             showModal("Не хватает наличных монет", res.msg);
         } else {
             showModal("Баба-Яга", res.msg);
