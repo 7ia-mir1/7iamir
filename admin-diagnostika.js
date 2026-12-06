@@ -12,11 +12,11 @@
                 Object.assign(base, data.config);
                 if (data.config.texts) {
                     Object.entries(data.config.texts).forEach(([sec, val]) => {
-                       if ((sec === 'app5' || sec === 'app6_7' || sec === 'app8' || sec === 'app9_pairs' || sec === 'app10_age') && val && typeof val === 'object') {
-                         Object.entries(val).forEach(([k, item]) => {
-                             if (texts[sec] && texts[sec][k]) texts[sec][k] = item;
-                         });
-                     } else {
+                        if ((sec === 'app5' || sec === 'app6_7' || sec === 'app8' || sec === 'app9_pairs' || sec === 'app10_age') && val && typeof val === 'object') {
+                            Object.entries(val).forEach(([k, item]) => {
+                                if (texts[sec] && texts[sec][k]) texts[sec][k] = item;
+                            });
+                        } else {
                             texts[sec] = val;
                         }
                     });
@@ -43,10 +43,10 @@
 
     function escapeHtml(str) {
         return String(str || '')
-            .replace(/&/g, '&')
-            .replace(/</g, '<')
-            .replace(/>/g, '>')
-            .replace(/"/g, '"');
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
     }
 
     window.renderAdminDiagnostikaPanel = async function (containerEl) {
@@ -214,21 +214,21 @@
                     <summary>5. Карточки отчёта (Приложения № 5, 6–7, 8, 9, 10 и Уровни 6–15)</summary>
                     <div class="diag-acc-body">
                         <div style="position:sticky; top:0; z-index:20; background:#f6f8fa; padding:10px 12px; border:1px solid #d0d7de; border-radius:8px; margin-bottom:12px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; box-shadow:0 2px 6px rgba(0,0,0,0.08);">
-                <label for="admSectionSelect" style="font-weight:bold; color:#000;">Выберите раздел:</label>
-               <select id="admSectionSelect" style="padding:8px; font-size:15px; flex:1; min-width:260px;">
-                    <option value="app5">Приложение № 5 — Реакции знаков Зодиака (оси 1-1, 2-12, 3-11, 4-10, 5-9, 6-8, 7-7)</option>
-                    <option value="app6_7">Приложения № 6 и № 7 — Интересы в жизни</option>
-                    <option value="app8">Приложение № 8 — Сочетания групп крови (32 пары)</option>
-                    <option value="app9_pairs">Уровень 4 — Взаимоотношения годов (72 пары: (М-Ж) и (Ж-М))</option>
-                    <option value="app9_diff">Уровень 4 — Годы из разных групп (если пары нет в таблице)</option>
-                    <option value="app10_age">Уровень 5 — Разница в возрасте (5 вариантов)</option>
-                    <option value="levels6to15">Уровни 6–15 — Памятка для самостоятельной проверки</option>
-                    <option value="ui">Заголовки уровней, шапки и тексты интерфейса</option>
-                </select>
-                <button type="button" id="saveAppTextsTopBtn" style="padding:10px 18px; background:#1a7f37; color:#ffffff; border:none; border-radius:6px; font-size:15px; font-weight:bold; cursor:pointer;">
-                    💾 Сохранить изменения
-                </button>
-            </div>
+                            <label for="admSectionSelect" style="font-weight:bold; color:#000;">Выберите раздел:</label>
+                            <select id="admSectionSelect" style="padding:8px; font-size:15px; flex:1; min-width:260px;">
+                                <option value="app5">Приложение № 5 — Реакции знаков Зодиака (оси 1-1, 2-12, 3-11, 4-10, 5-9, 6-8, 7-7)</option>
+                                <option value="app6_7">Приложения № 6 и № 7 — Интересы в жизни</option>
+                                <option value="app8">Приложение № 8 — Сочетания групп крови (32 пары)</option>
+                                <option value="app9_pairs">Уровень 4 — Взаимоотношения годов (72 пары: (М-Ж) и (Ж-М))</option>
+                                <option value="app9_diff">Уровень 4 — Годы из разных групп (если пары нет в таблице)</option>
+                                <option value="app10_age">Уровень 5 — Разница в возрасте (5 вариантов)</option>
+                                <option value="levels6to15">Уровни 6–15 — Памятка для самостоятельной проверки</option>
+                                <option value="ui">Заголовки уровней, шапки и тексты интерфейса</option>
+                            </select>
+                            <button type="button" id="saveAppTextsTopBtn" style="padding:10px 18px; background:#1a7f37; color:#ffffff; border:none; border-radius:6px; font-size:15px; font-weight:bold; cursor:pointer;">
+                                💾 Сохранить изменения
+                            </button>
+                        </div>
                         <div id="admSectionEditor"></div>
                         <button type="button" id="saveAppTextsBtn" style="margin-top:12px; background:#2e7d32; border:none; padding:12px 22px; border-radius:6px; cursor:pointer; font-weight:bold;">Сохранить все тексты раздела</button>
                     </div>
@@ -276,7 +276,7 @@
         function renderSectionEditor() {
             const sec = secSelect.value;
             const T = cfg.texts;
-if (sec === 'ui') {
+            if (sec === 'ui') {
                 const uiObj = T.ui || {};
                 secEditor.innerHTML = Object.entries(uiObj).map(([k, val]) => `
                     <div style="background:#fff; border:1px solid #d0d7de; padding:10px; border-radius:8px; margin-bottom:10px;">
@@ -293,16 +293,16 @@ if (sec === 'ui') {
                 return;
             }
 
-if (sec === 'app9_diff') {
-             const item = T.app9_different_triad || { color: 'red', title: '', text: '' };
-             secEditor.innerHTML = `
-                 <div style="background:#fff; border:1px solid #d0d7de; padding:10px; border-radius:6px; margin-bottom:10px;">
-                     <input type="text" data-card-title="app9_different_triad" value="${escapeHtml(item.title)}" style="width:100%; padding:6px; font-weight:bold; margin-bottom:6px;">
-                     <textarea data-card-text="app9_different_triad" style="width:100%; padding:8px;">${escapeHtml(item.text)}</textarea>
-                 </div>
-             `;
-             return;
-         }
+            if (sec === 'app9_diff') {
+                const item = T.app9_different_triad || { color: 'red', title: '', text: '' };
+                secEditor.innerHTML = `
+                    <div style="background:#fff; border:1px solid #d0d7de; padding:10px; border-radius:6px; margin-bottom:10px;">
+                        <input type="text" data-card-title="app9_different_triad" value="${escapeHtml(item.title)}" style="width:100%; padding:6px; font-weight:bold; margin-bottom:6px;">
+                        <textarea data-card-text="app9_different_triad" style="width:100%; padding:8px;">${escapeHtml(item.text)}</textarea>
+                    </div>
+                `;
+                return;
+            }
 
             const dict = T[sec] || {};
             secEditor.innerHTML = Object.entries(dict).map(([k, item]) => {
@@ -366,55 +366,54 @@ if (sec === 'app9_diff') {
         document.getElementById('saveAppTextsTopBtn').onclick = () => document.getElementById('saveAppTextsBtn').click();
     };
 
-    // Встраивание коричневой плашки-кнопки в едином стиле admin.html
+    // Встраивание вкладки «Диагностика пар и Таблицы» в верхнюю сетку .tabs-row
     document.addEventListener('DOMContentLoaded', () => {
-        const allButtons = Array.from(document.querySelectorAll('button'));
-        const anchorBtn = allButtons.find(b =>
-            b.textContent.includes('Изба-читальня') ||
-            b.textContent.includes('Волшебная книга') ||
-            b.textContent.includes('Кабинет Детектива') ||
-            b.textContent.includes('Нищий на площади')
-        );
-
-        const hostContainer = anchorBtn
-            ? anchorBtn.parentElement
-            : (document.querySelector('main.admin-scroll') || document.body);
+        const tabsRow = document.querySelector('.tabs-row');
+        const adminScroll = document.querySelector('main.admin-scroll') || document.body;
+        if (!tabsRow || document.getElementById('admTabDiagnostika')) return;
 
         const btn = document.createElement('button');
         btn.type = 'button';
-        if (anchorBtn && anchorBtn.className) {
-            btn.className = anchorBtn.className;
+        btn.className = 'tab-btn';
+        btn.id = 'admTabDiagnostika';
+        btn.innerHTML = '🔮 Диагностика пар и Таблицы';
+
+        const firstInjectedDiv = tabsRow.querySelector(':scope > div');
+        if (firstInjectedDiv) {
+            tabsRow.insertBefore(btn, firstInjectedDiv);
+        } else {
+            tabsRow.appendChild(btn);
         }
-        btn.style.cssText = anchorBtn
-            ? anchorBtn.style.cssText
-            : 'width:100%; padding:14px 20px; margin-top:12px; background:#3a200a; color:#ffd700; border:2px solid #8b5a2b; border-radius:10px; font-size:17px; font-weight:bold; cursor:pointer; text-align:center;';
-        btn.innerHTML = '🔮 Диагностика пар — таблицы, даты, декады и тексты';
+
+        const panel = document.createElement('div');
+        panel.className = 'admin-panel';
+        panel.id = 'panelDiagnostika';
 
         const panelWrap = document.createElement('div');
         panelWrap.id = 'adminDiagnostikaPanelWrap';
-        panelWrap.style.cssText = 'display:none; width:100%; margin-top:12px; text-align:left;';
+        panel.appendChild(panelWrap);
+        adminScroll.appendChild(panel);
 
         let isLoaded = false;
-        btn.onclick = async () => {
-            const isOpen = panelWrap.style.display === 'block';
-            if (isOpen) {
-                panelWrap.style.display = 'none';
-                return;
+        async function openDiagTab() {
+            if (typeof window.switchAdminTab === 'function') {
+                window.switchAdminTab('diagnostika');
+            } else {
+                document.querySelectorAll('.tabs-row .tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.admin-panel').forEach(p => p.classList.remove('active'));
+                btn.classList.add('active');
+                panel.classList.add('active');
             }
-            panelWrap.style.display = 'block';
             if (!isLoaded) {
                 await window.renderAdminDiagnostikaPanel(panelWrap);
                 isLoaded = true;
             }
-            panelWrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        };
+        }
 
-        if (anchorBtn) {
-            anchorBtn.after(btn);
-            btn.after(panelWrap);
-        } else {
-            hostContainer.appendChild(btn);
-            hostContainer.appendChild(panelWrap);
+        btn.onclick = openDiagTab;
+
+        if (sessionStorage.getItem('GORNITSA_ADMIN_TAB') === 'diagnostika') {
+            openDiagTab();
         }
     });
 })();
