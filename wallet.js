@@ -12,7 +12,10 @@
  */
 
 (function (window) {
-    const STORAGE_KEY = `GORNITSA_ECONOMY_V1_${localStorage.getItem('GORNITSA_USER_ID') || 'guest'}`;
+    function getStorageKey() {
+        const uid = localStorage.getItem('GORNITSA_USER_ID') || sessionStorage.getItem('7ia_my_id') || 'guest';
+        return `GORNITSA_ECONOMY_V1_${uid}`;
+    }
 
     function getCurrentMonthKey() {
         const d = new Date();
@@ -30,7 +33,7 @@
 
     const defaultState = {
         initialized: true,
-        bankBalance: 0,            // Начальный баланс 0: стартовые 1000 монет зачисляются подарком при регистрации
+        bankBalance: 1000,         // Стартовый приветственный баланс в Банке при регистрации (1000 монет)
         cashBalance: 0,            // Наличные в мешочке (нужно снять в Банке или положить в мешочек)
         walletTaken: false,        // Взят ли мешочек со стола в Горнице с собой
         currentMonth: getCurrentMonthKey(),
@@ -41,7 +44,15 @@
         referralsCount: 0,
         lastIdeaDate: '',
         ideasTodayCount: 0,
-        transactions: [],
+        transactions: [
+            {
+                id: Date.now(),
+                date: new Date().toLocaleString('ru-RU'),
+                type: 'bank_in',
+                amount: 1000,
+                title: 'Приветственный подарок при регистрации (на счёт в Банке)'
+            }
+        ],
         diagnosticsArchive: [],    // Архив заказанных Диагностик (для Сундука на площади)
         adminSuggestions: []       // Предложения для страницы Админа
     };
@@ -50,8 +61,9 @@
         state: null,
 
         init: function () {
+            const key = getStorageKey();
             try {
-                const raw = localStorage.getItem(STORAGE_KEY);
+                const raw = localStorage.getItem(key);
                 if (raw) {
                     this.state = Object.assign({}, defaultState, JSON.parse(raw));
                 } else {
@@ -69,8 +81,9 @@
         },
 
         save: function () {
+            const key = getStorageKey();
             try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
+                localStorage.setItem(key, JSON.stringify(this.state));
                 this.updateHUD();
                 window.dispatchEvent(new CustomEvent('gornitsaWalletUpdated', { detail: this.state }));
             } catch (e) {
@@ -293,6 +306,7 @@
 
         // Диалоговое окно при клике на Кошелёк/Мешочек на столе в Горнице
         openTablePurseModal: function () {
+            this.init();
             let existing = document.getElementById('gornitsaPurseModal');
             if (existing) existing.remove();
 
@@ -425,8 +439,19 @@
     };
 
     GornitsaWallet.init();
+
+    // Когда auth.js подставит ID вошедшего пользователя — перечитываем баланс именно под этот ID
+    if (window.GornitsaAuth && window.GornitsaAuth.ready) {
+        window.GornitsaAuth.ready.then(user => {
+            if (user && user.id) {
+                GornitsaWallet.init();
+                GornitsaWallet.updateHUD();
+            }
+        }).catch(() => {});
+    }
+
     window.addEventListener('storage', function (e) {
-        if (e.key === STORAGE_KEY) {
+        if (e.key === getStorageKey()) {
             GornitsaWallet.init();
             GornitsaWallet.updateHUD();
             window.dispatchEvent(new CustomEvent('gornitsaWalletUpdated', { detail: GornitsaWallet.state }));

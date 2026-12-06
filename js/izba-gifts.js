@@ -5,7 +5,7 @@
     let blockOverlayEl = null;
 
     function getUserClaimSuffix() {
-        return localStorage.getItem('GORNITSA_USER_ID') || 'guest';
+        return localStorage.getItem('GORNITSA_USER_ID') || sessionStorage.getItem('7ia_my_id') || 'guest';
     }
 
     function isBonusAlreadyCompleted() {
@@ -218,12 +218,18 @@
         const coins = (window.GornitsaSoulmateEngine && window.GornitsaSoulmateEngine.getConfig().welcomeCoins) || 1000;
         const userId = getUserClaimSuffix();
         const claimedKey = `GORNITSA_WELCOME_COINS_CLAIMED_${userId}`;
-        const alreadyClaimed = localStorage.getItem(claimedKey) === '1' || localStorage.getItem('GORNITSA_WELCOME_COINS_CLAIMED') === '1';
+        const alreadyClaimed = localStorage.getItem(claimedKey) === '1';
 
-        if (!alreadyClaimed && window.GornitsaWallet) {
-            GornitsaWallet.earnToBank(coins, `Приветственный подарок при регистрации (${coins} монет)`);
-            localStorage.setItem(claimedKey, '1');
-            localStorage.setItem('GORNITSA_WELCOME_COINS_CLAIMED', '1');
+        if (window.GornitsaWallet) {
+            GornitsaWallet.init();
+            if (!alreadyClaimed) {
+                // Если кошелёк уже был создан со стартовыми 1000 монет, не удваиваем их, а фиксируем получение подарка
+                if (Number(GornitsaWallet.state.bankBalance) < coins) {
+                    const diff = coins - Number(GornitsaWallet.state.bankBalance || 0);
+                    GornitsaWallet.earnToBank(diff, `Приветственный подарок при регистрации (${coins} монет)`);
+                }
+                localStorage.setItem(claimedKey, '1');
+            }
         }
 
         openWideGiftModal(
