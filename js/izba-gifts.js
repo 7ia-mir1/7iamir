@@ -114,9 +114,13 @@
 
     function openGift2CoinsModal() {
         const coins = (window.GornitsaSoulmateEngine && window.GornitsaSoulmateEngine.getConfig().welcomeCoins) || 1000;
-        const alreadyClaimed = localStorage.getItem('GORNITSA_WELCOME_COINS_CLAIMED') === '1';
+        const userId = localStorage.getItem('GORNITSA_USER_ID') || 'guest';
+        const claimedKey = `GORNITSA_WELCOME_COINS_CLAIMED_${userId}`;
+        const alreadyClaimed = localStorage.getItem(claimedKey) === '1' || localStorage.getItem('GORNITSA_WELCOME_COINS_CLAIMED') === '1';
+
         if (!alreadyClaimed && window.GornitsaWallet) {
             GornitsaWallet.earnToBank(coins, `Приветственный подарок при регистрации (${coins} монет)`);
+            localStorage.setItem(claimedKey, '1');
             localStorage.setItem('GORNITSA_WELCOME_COINS_CLAIMED', '1');
         }
         const bankNow = window.GornitsaWallet ? GornitsaWallet.state.bankBalance : coins;
