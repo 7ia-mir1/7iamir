@@ -19,8 +19,12 @@
 
     function isFirstPictureIzba() {
         if (!isIndexPage()) return false;
-        const loc = sessionStorage.getItem('GORNITSA_LAST_LOC');
-        return !loc || loc === 'izba';
+        const urlLoc = new URLSearchParams(window.location.search).get('loc') ||
+            new URLSearchParams(window.location.search).get('location');
+        const activeLoc = (typeof window.currentLoc === 'string' && window.currentLoc) ||
+            urlLoc ||
+            sessionStorage.getItem('GORNITSA_LAST_LOC');
+        return !activeLoc || activeLoc === 'izba';
     }
 
     function updateRightStripVisibility() {
@@ -562,7 +566,7 @@
         }, true);
     }
 
-    document.addEventListener('DOMContentLoaded', async () => {
+    async function initRightStrip() {
         injectStyles();
         initInlineImageZoom();
 
@@ -592,5 +596,11 @@
 
         pollChatUnread();
         setInterval(pollChatUnread, 4000);
-    });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initRightStrip);
+    } else {
+        initRightStrip();
+    }
 })();
