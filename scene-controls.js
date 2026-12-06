@@ -117,7 +117,7 @@
                 position: fixed;
                 right: 62px;
                 bottom: 68px;
-                z-index: 10099;
+                z-index: 10150;
                 background: #2b1708;
                 color: #ffd700;
                 border: 2px solid #ff8c00;
@@ -133,6 +133,107 @@
             }
             .gsc-share-toast.show {
                 opacity: 1;
+            }
+            .gsc-share-backdrop {
+                position: fixed;
+                inset: 0;
+                z-index: 10110;
+                background: rgba(0, 0, 0, 0.65);
+                display: none;
+                align-items: center;
+                justify-content: center;
+                padding: 16px;
+            }
+            .gsc-share-backdrop.open {
+                display: flex;
+            }
+            .gsc-share-modal {
+                width: 100%;
+                max-width: 440px;
+                background: #fffdf7;
+                color: #000000;
+                border: 3px solid #d4af37;
+                border-radius: 14px;
+                padding: 16px;
+                box-shadow: 0 12px 32px rgba(0, 0, 0, 0.85);
+                font-family: Arial, sans-serif;
+            }
+            .gsc-share-head {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                margin-bottom: 10px;
+                border-bottom: 2px solid #eab308;
+                padding-bottom: 8px;
+            }
+            .gsc-share-title {
+                font-size: 17px;
+                font-weight: bold;
+                color: #000000;
+                margin: 0;
+            }
+            .gsc-share-close {
+                width: 34px;
+                height: 34px;
+                border-radius: 8px;
+                border: 2px solid #000000;
+                background: #fde047;
+                color: #000000;
+                font-size: 18px;
+                font-weight: bold;
+                cursor: pointer;
+            }
+            .gsc-share-url {
+                width: 100%;
+                box-sizing: border-box;
+                padding: 8px 10px;
+                border: 2px solid #000000;
+                border-radius: 8px;
+                background: #fef9c3;
+                color: #000000;
+                font-size: 13px;
+                font-weight: bold;
+                margin-bottom: 12px;
+            }
+            .gsc-share-grid {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 8px;
+                margin-bottom: 10px;
+            }
+            .gsc-net-btn {
+                padding: 10px;
+                border-radius: 9px;
+                border: 2px solid #000000;
+                background: #fef08a;
+                color: #000000;
+                font-size: 14px;
+                font-weight: bold;
+                cursor: pointer;
+                text-align: left;
+            }
+            .gsc-net-btn:hover {
+                background: #facc15;
+            }
+            .gsc-share-actions {
+                display: flex;
+                gap: 8px;
+                flex-wrap: wrap;
+            }
+            .gsc-action-btn {
+                flex: 1;
+                min-width: 130px;
+                padding: 10px;
+                border-radius: 9px;
+                border: 2px solid #000000;
+                background: #ffffff;
+                color: #000000;
+                font-size: 13px;
+                font-weight: bold;
+                cursor: pointer;
+            }
+            .gsc-action-btn:hover {
+                background: #fde047;
             }
             .gsc-btn.gsc-exit-btn {
                 background: #ffe4e1;
@@ -262,7 +363,7 @@
         }, 3000);
     }
 
-    async function handleShareSite() {
+    function getSharePayload() {
         const baseUrl = window.location.origin || 'https://mirasvet.com';
         let shareUrl = baseUrl;
         try {
@@ -272,30 +373,118 @@
             }
         } catch (e) {}
 
-        const shareData = {
+        return {
             title: 'МИРАСВЕТ — Сказочная страна и поиск второй половинки',
             text: 'Приглашаю тебя в сказочную страну МИРАСВЕТ! Заходи по ссылке:',
             url: shareUrl
         };
+    }
 
-        if (navigator.share) {
-            try {
-                await navigator.share(shareData);
-                return;
-            } catch (e) {
-                if (e && e.name === 'AbortError') return;
-            }
-        }
-
+    async function copyTextFallback(text) {
         try {
             if (navigator.clipboard && navigator.clipboard.writeText) {
-                await navigator.clipboard.writeText(shareUrl);
-                showShareToast('✔ Ссылка скопирована! Отправьте её друзьям.');
-                return;
+                await navigator.clipboard.writeText(text);
+                return true;
             }
         } catch (e) {}
+        return false;
+    }
 
-        window.prompt('Скопируйте ссылку, чтобы поделиться с друзьями:', shareUrl);
+    function openCustomShareMenu() {
+        const data = getSharePayload();
+        const encUrl = encodeURIComponent(data.url);
+        const encText = encodeURIComponent(`${data.text} ${data.url}`);
+
+        const networks = [
+            { name: 'ВКонтакте', href: `https://vk.com/share.php?url=${encUrl}&title=${encodeURIComponent(data.title)}` },
+            { name: 'Одноклассники', href: `https://connect.ok.ru/offer?url=${encUrl}&title=${encodeURIComponent(data.title)}` },
+            { name: 'Telegram', href: `https://t.me/share/url?url=${encUrl}&text=${encodeURIComponent(data.text)}` },
+            { name: 'WhatsApp', href: `https://wa.me/?text=${encText}` },
+            { name: 'Viber', href: `viber://forward?text=${encText}` },
+            { name: 'Facebook', href: `https://www.facebook.com/sharer/sharer.php?u=${encUrl}` },
+            { name: 'X (Twitter)', href: `https://twitter.com/intent/tweet?url=${encUrl}&text=${encodeURIComponent(data.text)}` },
+            { name: 'LinkedIn', href: `https://www.linkedin.com/sharing/share-offsite/?url=${encUrl}` },
+            { name: 'Pinterest', href: `https://pinterest.com/pin/create/button/?url=${encUrl}&description=${encodeURIComponent(data.text)}` },
+            { name: 'Instagram', copyAndOpen: 'https://www.instagram.com/' },
+            { name: 'TikTok', copyAndOpen: 'https://www.tiktok.com/' }
+        ];
+
+        let backdrop = document.getElementById('gscShareBackdrop');
+        if (!backdrop) {
+            backdrop = document.createElement('div');
+            backdrop.id = 'gscShareBackdrop';
+            backdrop.className = 'gsc-share-backdrop';
+            backdrop.innerHTML = `
+                <div class="gsc-share-modal" role="dialog" aria-modal="true">
+                    <div class="gsc-share-head">
+                        <h3 class="gsc-share-title">Поделиться ссылкой МИРАСВЕТ</h3>
+                        <button type="button" class="gsc-share-close" id="gscShareCloseBtn" title="Закрыть">✕</button>
+                    </div>
+                    <input type="text" class="gsc-share-url" id="gscShareUrlInput" readonly />
+                    <div class="gsc-share-grid" id="gscShareGrid"></div>
+                    <div class="gsc-share-actions">
+                        <button type="button" class="gsc-action-btn" id="gscCopyLinkBtn">📋 Копировать ссылку</button>
+                        <button type="button" class="gsc-action-btn" id="gscSystemShareBtn">📲 Меню устройства</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(backdrop);
+
+            backdrop.addEventListener('click', (e) => {
+                if (e.target === backdrop) backdrop.classList.remove('open');
+            });
+            document.getElementById('gscShareCloseBtn').onclick = () => backdrop.classList.remove('open');
+        }
+
+        const urlInput = document.getElementById('gscShareUrlInput');
+        urlInput.value = data.url;
+
+        const grid = document.getElementById('gscShareGrid');
+        grid.innerHTML = '';
+
+        networks.forEach((net) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'gsc-net-btn';
+            btn.textContent = net.name;
+            btn.onclick = async () => {
+                if (net.copyAndOpen) {
+                    const copied = await copyTextFallback(`${data.text} ${data.url}`);
+                    showShareToast(
+                        copied
+                            ? `✔ Текст и ссылка скопированы для ${net.name}. Вставьте их в приложении.`
+                            : `Открываю ${net.name}...`
+                    );
+                    window.open(net.copyAndOpen, '_blank', 'noopener,noreferrer');
+                } else {
+                    window.open(net.href, '_blank', 'noopener,noreferrer');
+                }
+            };
+            grid.appendChild(btn);
+        });
+
+        document.getElementById('gscCopyLinkBtn').onclick = async () => {
+            const ok = await copyTextFallback(data.url);
+            if (ok) {
+                showShareToast('✔ Ссылка скопирована! Отправьте её друзьям.');
+            } else {
+                window.prompt('Скопируйте ссылку, чтобы поделиться с друзьями:', data.url);
+            }
+        };
+
+        document.getElementById('gscSystemShareBtn').onclick = async () => {
+            if (navigator.share) {
+                try {
+                    await navigator.share(data);
+                } catch (e) {
+                    if (e && e.name !== 'AbortError') showShareToast('Системное меню недоступно в этом браузере.');
+                }
+            } else {
+                showShareToast('Системное меню не поддерживается. Используйте кнопки соцсетей выше.');
+            }
+        };
+
+        backdrop.classList.add('open');
     }
 
     function applyZoom() {
@@ -362,7 +551,7 @@
         `;
         document.body.appendChild(bottomStrip);
 
-        document.getElementById('gscShareBtn').onclick = handleShareSite;
+        document.getElementById('gscShareBtn').onclick = openCustomShareMenu;
     }
 
     function buildRightStrip() {
