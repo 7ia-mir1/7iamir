@@ -188,7 +188,7 @@
         const tr = (p.month && p.day) ? findTransition(Number(p.day), Number(p.month), cfg.transitions) : null;
 
         let kfmHtml = '';
-       if (tr && !p.kfmConfirmed) {
+        if (tr && !p.kfmConfirmed) {
             kfmHtml = `
                 <div class="diag-kfm-card">
                     <b>Дата рождения в переходном периоде (${tr.pair}: ${tr.dates}).</b><br>
@@ -282,7 +282,7 @@
         const box = document.getElementById(`bloodHelper_${personKey}`);
         if (!box) return;
         const p = state[personKey];
-      if (p.blood !== 'unknown' || p.bloodSkipped) {
+        if (p.blood !== 'unknown' || p.bloodSkipped) {
             box.innerHTML = '';
             return;
         }
@@ -361,7 +361,7 @@
             </div>` : ''}
         `;
 
-renderBloodHelper('p1');
+        renderBloodHelper('p1');
         renderBloodHelper('p2');
         bindWizardEvents();
     }
@@ -492,7 +492,7 @@ renderBloodHelper('p1');
         const p1Animal = getAnimalByYear(Number(p1.year));
         const p2Animal = getAnimalByYear(Number(p2.year));
 
-// УРОВЕНЬ 1: ЗОДИАК (Приложение № 5 — точный поиск по парам 1–12 и декадам)
+        // УРОВЕНЬ 1: ЗОДИАК (Приложение № 5 — точный поиск по парам 1–12 и декадам)
         function findApp5Card(app5Obj, direction, z1, z2, sameDec) {
             if (!app5Obj) return null;
             const targetPair = `${z1}-${z2}`;
@@ -664,9 +664,9 @@ renderBloodHelper('p1');
             const bKey = `${bPrefix} ${p1.blood} - ${p2.blood}`;
             const bCard = T.app8[bKey] || T.app8[`${vec}_${p1.blood}-${p2.blood}`];
             if (bCard) {
-              lvl3Html = `
+                lvl3Html = `
                     <div class="diag-report-level ${bCard.color}">
-                       <h4>${UI.lvl3Prefix || 'Уровень 3. Темперамент и близкие взаимоотношения'}</h4>
+                        <h4>${UI.lvl3Prefix || 'Уровень 3. Темперамент и близкие взаимоотношения'}</h4>
                         <div>${bCard.text}</div>
                     </div>
                 `;
@@ -678,9 +678,9 @@ renderBloodHelper('p1');
                     <div>Группа крови не указана — уровень не учитывается в данном расчёте.</div>
                 </div>
             `;
-       }
+        }
 
-       // УРОВЕНЬ 4: СОЦИАЛЬНЫЕ ХАРАКТЕРЫ ПО ГОДАМ (по таблице номеров 1–12 из книги)
+        // УРОВЕНЬ 4: СОЦИАЛЬЛЬНЫЕ ХАРАКТЕРЫ ПО ГОДАМ (по таблице номеров 1–12 из книги)
         const pairKey = `(${vec}) ${p1Animal.index}_${p2Animal.index}`;
         const lvl4Card = (T.app9_pairs && T.app9_pairs[pairKey])
             ? T.app9_pairs[pairKey]
@@ -704,10 +704,10 @@ renderBloodHelper('p1');
         const p1Label = `${p1.gender === 'M' ? 'Мужчина' : 'Женщина'}: ${p1.day}.${String(p1.month).padStart(2, '0')}.${p1.year}${p1Blood}`;
         const p2Label = `${p2.gender === 'M' ? 'Мужчина' : 'Женщина'}: ${p2.day}.${String(p2.month).padStart(2, '0')}.${p2.year}${p2Blood}`;
 
-       const hasConflicts = [lvl1Card, lvl2Card, lvl4Card, lvl5Card].some(c => c && c.color !== 'green') ||
+        const hasConflicts = [lvl1Card, lvl2Card, lvl4Card, lvl5Card].some(c => c && c.color !== 'green') ||
             (lvl3Html.includes('diag-report-level red') || lvl3Html.includes('diag-report-level yellow'));
 
-       const reportHtml = `
+        const reportHtml = `
             <div style="margin-bottom:14px; padding:10px 14px; background:#f3e9dc; border-radius:8px; border:1px solid #c9b393; color:#000;">
                 <b>Смотрит:</b> ${state.viewer === 'M' ? (UI.viewerManOption || 'Мужчина') : (UI.viewerWomanOption || 'Женщина')}<br>
                 <b>1-й партнёр:</b> ${p1Label}<br>
@@ -790,7 +790,7 @@ renderBloodHelper('p1');
         const overlay = ensureModal();
         document.getElementById('diagModalTitle').textContent = 'Диагностика пар';
         overlay.classList.add('open');
-await loadConfig();
+        await loadConfig();
         resetAll();
     };
 

@@ -115,8 +115,10 @@
             font-weight: bold;
             cursor: pointer;
             box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+            width: 100%;
+            text-align: center;
         }
-        .gild-btn:hover { transform: scale(1.02); }
+        .gild-btn:hover { transform: scale(1.01); }
         /* Центрированный блок диагностики с умеренными полями слева и справа */
         .soulmate-card {
             display: none;
@@ -158,12 +160,16 @@
             color: #3a1f0b;
             border: 1.5px solid #8b5a2b;
             border-radius: 8px;
-            padding: 10px 20px;
+            padding: 11px 22px;
             font-family: 'Georgia', serif;
             font-size: 15.5px;
             font-weight: bold;
             cursor: pointer;
-            margin-top: 8px;
+            width: 100%;
+            text-align: center;
+        }
+        .blood-secondary-btn:hover {
+            background: #dec59c;
         }
         .detective-banner {
             background: #2b1708;
@@ -189,13 +195,19 @@
             font-weight: bold;
             cursor: pointer;
         }
-        .fallback-inputs {
+        .gypsy-choice-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 12px;
+        }
+        .fallback-date-box {
             display: none;
             background: rgba(255, 248, 225, 0.95);
             border: 1.5px solid #8b5a2b;
             border-radius: 10px;
             padding: 12px 14px;
-            margin-bottom: 14px;
+            margin-bottom: 12px;
         }
     </style>
     <link rel="stylesheet" href="responsive.css">
@@ -227,25 +239,26 @@
                 </div>
 
                 <div>
-                    <h2 id="gypHeading" style="margin:0; color:#4a1529; font-size:21px;">«Позолоти ручку одной монеткой, милый человек!»</h2>
+                    <h2 id="gypHeading" style="margin:0; color:#4a1529; font-size:21px;">«Здравствуй, добрый молодец!»</h2>
                     <div class="gypsy-speech" id="gypIntroSpeech">
-                        «Позолоти ручкой, 1 монетку, — скажу тебе, как ты будешь жить со своей второй половинкой и подскажу, среди кого искать тебе её, и кто поможет тебе в нашей волшебной стране!»
+                        «Здравствуй, добрый молодец! Вижу я, что пришёл ты в наш мир, чтобы найти свою любовь навсегда, и скажу, кого тебе нужно найти.»
                     </div>
 
-                    <div class="fallback-inputs" id="gypsyFallbackBox">
-                        <div style="font-weight:bold; margin-bottom:8px;">Уточни свои данные для расчёта:</div>
-                        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-                            <select id="gypGenderInput" style="padding:7px 10px; border-radius:6px; border:1px solid #8b5a2b; font-family:Georgia,serif;">
-                                <option value="man">Мужчина</option>
-                                <option value="woman">Женщина</option>
-                            </select>
-                            <input type="date" id="gypBirthInput" max="2010-12-31" min="1930-01-01" style="padding:7px 10px; border-radius:6px; border:1px solid #8b5a2b; font-family:Georgia,serif;" />
-                        </div>
+                    <div class="fallback-date-box" id="gypsyDateInputBox">
+                        <label for="gypBirthInput" style="display:block; font-weight:bold; margin-bottom:6px; font-size:15px;">
+                            Укажи свою дату рождения:
+                        </label>
+                        <input type="date" id="gypBirthInput" max="2010-12-31" min="1930-01-01" style="padding:7px 10px; border-radius:6px; border:1px solid #8b5a2b; font-family:Georgia,serif; font-size:15px;" />
                     </div>
 
-                    <button class="gild-btn" id="gildBtn" onclick="payOneCoinToGypsy()">
-                        🪙 Позолотить ручку (1 монета)
-                    </button>
+                    <div class="gypsy-choice-stack" id="gypsyChoiceActions">
+                        <button type="button" class="gild-btn" id="gildBtn" onclick="payOneCoinToGypsy()">
+                            💚 Да, хочу знать, что меня ждёт со своей второй половинкой (1 монета)
+                        </button>
+                        <button type="button" class="blood-secondary-btn" id="gypsyDeclineBtn" onclick="closeGypsy()">
+                            Пожалуй, эта информация для меня бесполезна
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -255,17 +268,23 @@
     </div>
 
     <script src="wallet.js"></script>
+    <script src="auth.js"></script>
     <script src="diagnostika-data.js?v=20261202"></script>
     <script src="diagnostika-texts.js?v=20261202"></script>
     <script src="diagnostika.js?v=20261202"></script>
     <script src="js/soulmate-engine.js"></script>
     <script>
+        const MONTHS_GEN_LOCAL = [
+            '', 'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
+            'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'
+        ];
+
         const DEFAULT_GYPSY_TEXTS = {
             pageTitle: '🔮 Цыганка Рада',
             pageSubtitle: 'Позолоти ручку 1 монеткой — узнай о жизни со своей второй половинкой!',
-            heading: '«Позолоти ручку одной монеткой, милый человек!»',
-            introSpeech: '«Позолоти ручкой, 1 монетку, — скажу тебе, как ты будешь жить со своей второй половинкой и подскажу, среди кого искать тебе её, и кто поможет тебе в нашей волшебной стране!»',
-            payBtnText: '🪙 Позолотить ручку (1 монета)',
+            heading: '',
+            introSpeech: '',
+            payBtnText: '💚 Да, хочу знать, что меня ждёт со своей второй половинкой (1 монета)',
             bloodPrompt: '«Но скажу тебе много больше, если узнаешь себя из четырёх моих вопросов, кто ты из них:»',
             bloodSkippedSpeech: '«Не охоч ты размышлять, мил человек, а потому не всё тебе скажу... но, запомни, что вы одной группы крови, и, слушай:»',
             bloodPickedSpeech: '«У обоих вас одна группа крови ({blood}-я) — слушай же, как сложится ваша жизнь:»',
@@ -278,6 +297,111 @@
         let currentGypsyGender = 'man';
         let currentGypsyBirthDate = '';
         let currentDiagCfg = null;
+
+        function normalizeBirthDateToIso(raw) {
+            if (!raw) return '';
+            const str = String(raw).trim();
+            if (/^\d{4}-\d{1,2}-\d{1,2}/.test(str)) {
+                const [y, m, d] = str.slice(0, 10).split('-').map(Number);
+                if (y && m && d) return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+            }
+            if (/^\d{1,2}\.\d{1,2}\.\d{4}/.test(str)) {
+                const [d, m, y] = str.slice(0, 10).split('.').map(Number);
+                if (y && m && d) return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+            }
+            return '';
+        }
+
+        function formatBirthDateHuman(isoDate) {
+            if (!isoDate) return '';
+            const [y, m, d] = isoDate.split('-').map(Number);
+            if (!y || !m || !d || !MONTHS_GEN_LOCAL[m]) return '';
+            return `${d} ${MONTHS_GEN_LOCAL[m]} ${y} года`;
+        }
+
+        function updateGypsyGreetingBanner() {
+            const isWoman = currentGypsyGender === 'woman';
+            const appeal = isWoman ? 'красна девица' : 'добрый молодец';
+            const cameWord = isWoman ? 'пришла' : 'пришёл';
+            const humanDate = formatBirthDateHuman(currentGypsyBirthDate);
+            const datePart = humanDate ? ` (дата рождения: ${humanDate})` : '';
+
+            document.getElementById('gypHeading').textContent = `«Здравствуй, ${appeal}!»`;
+            document.getElementById('gypIntroSpeech').textContent =
+                `«Здравствуй, ${appeal}! Вижу я, что ${cameWord} ты в наш мир${datePart}, чтобы найти свою любовь навсегда, и скажу, кого тебе нужно найти.»`;
+        }
+
+        async function resolveUserBirthAndGender() {
+            let userObj = null;
+            try {
+                if (window.GornitsaAuth && window.GornitsaAuth.ready) {
+                    userObj = await window.GornitsaAuth.ready;
+                }
+            } catch (e) {}
+
+            if (!userObj) {
+                try {
+                    const res = await fetch('/api/auth/me', { cache: 'no-store', credentials: 'same-origin' });
+                    if (res.ok) {
+                        const data = await res.json();
+                        userObj = data && data.user ? data.user : data;
+                    }
+                } catch (e) {}
+            }
+
+            let birthDate = normalizeBirthDateToIso(
+                (userObj && (userObj.birthDate || userObj.birth_date || userObj.dob || userObj.birthday))
+                || localStorage.getItem('mirasvet_birth_date')
+                || localStorage.getItem('GORNITSA_USER_BIRTHDATE')
+                || ''
+            );
+
+            let rawGender = (userObj && (userObj.gender || userObj.sex))
+                || localStorage.getItem('mirasvet_gender')
+                || localStorage.getItem('GORNITSA_USER_GENDER')
+                || '';
+
+            try {
+                const rawProf = localStorage.getItem('GORNITSA_DETECTIVE_PROFILE_V1');
+                if (rawProf) {
+                    const prof = JSON.parse(rawProf);
+                    if (!birthDate) birthDate = normalizeBirthDateToIso(prof.birthDate || prof.birth_date);
+                    if (!rawGender && prof.gender) rawGender = prof.gender;
+                }
+            } catch (e) {}
+
+            try {
+                const rawBonus = sessionStorage.getItem('GORNITSA_FIRST_VISIT_BONUS') || localStorage.getItem('GORNITSA_FIRST_VISIT_BONUS');
+                if (rawBonus) {
+                    const b = JSON.parse(rawBonus);
+                    if (!birthDate) birthDate = normalizeBirthDateToIso(b.birthDate || b.self_birth_date);
+                    if (!rawGender && b.gender) rawGender = b.gender;
+                }
+            } catch (e) {}
+
+            const gender = (rawGender === 'woman' || rawGender === 'female' || rawGender === 'W' || rawGender === 'Ж') ? 'woman' : 'man';
+            currentGypsyGender = gender;
+            currentGypsyBirthDate = birthDate;
+
+            if (birthDate) localStorage.setItem('mirasvet_birth_date', birthDate);
+            localStorage.setItem('mirasvet_gender', gender);
+
+            const dateBox = document.getElementById('gypsyDateInputBox');
+            const birthInp = document.getElementById('gypBirthInput');
+            if (birthDate) {
+                dateBox.style.display = 'none';
+                birthInp.value = birthDate;
+            } else {
+                dateBox.style.display = 'block';
+                birthInp.onchange = () => {
+                    currentGypsyBirthDate = normalizeBirthDateToIso(birthInp.value);
+                    updateGypsyGreetingBanner();
+                };
+            }
+
+            updateGypsyGreetingBanner();
+            return { birthDate: currentGypsyBirthDate, gender: currentGypsyGender };
+        }
 
         async function loadGypsyTextsFromAdmin() {
             try {
@@ -294,9 +418,6 @@
             } catch (e) {}
             document.getElementById('gypPageTitle').textContent = gypsyTexts.pageTitle;
             document.getElementById('gypPageSubtitle').textContent = gypsyTexts.pageSubtitle;
-            document.getElementById('gypHeading').textContent = gypsyTexts.heading;
-            document.getElementById('gypIntroSpeech').textContent = gypsyTexts.introSpeech;
-            document.getElementById('gildBtn').textContent = gypsyTexts.payBtnText;
         }
 
         function loadGypsyPortraitFromPloshad() {
@@ -323,20 +444,6 @@
             const st = GornitsaWallet.state;
             document.getElementById('gypCashPill').innerHTML = `👛 Кошелёк: <b>${st.cashBalance}</b> мон.`;
             document.getElementById('gypBankPill').innerHTML = `🏦 В Банке: <b>${st.bankBalance}</b> мон.`;
-        }
-
-        function getSavedUserBirthAndGender() {
-            let birthDate = localStorage.getItem('mirasvet_birth_date') || '';
-            let gender = localStorage.getItem('mirasvet_gender') || '';
-            try {
-                const rawBonus = sessionStorage.getItem('GORNITSA_FIRST_VISIT_BONUS') || localStorage.getItem('GORNITSA_FIRST_VISIT_BONUS');
-                if (rawBonus) {
-                    const b = JSON.parse(rawBonus);
-                    if (!birthDate && (b.birthDate || b.self_birth_date)) birthDate = b.birthDate || b.self_birth_date;
-                    if (!gender && b.gender) gender = b.gender;
-                }
-            } catch (e) {}
-            return { birthDate, gender: gender === 'woman' ? 'woman' : 'man' };
         }
 
         function buildPartnerDatesLine(calc) {
@@ -370,17 +477,15 @@
         }
 
         async function payOneCoinToGypsy() {
-            const saved = getSavedUserBirthAndGender();
-            const fbBox = document.getElementById('gypsyFallbackBox');
+            const dateBox = document.getElementById('gypsyDateInputBox');
             const gypBirth = document.getElementById('gypBirthInput');
-            const gypGender = document.getElementById('gypGenderInput');
 
-            let birthDate = saved.birthDate || (gypBirth && gypBirth.value) || '';
-            let gender = saved.gender || (gypGender && gypGender.value) || 'man';
+            let birthDate = currentGypsyBirthDate || normalizeBirthDateToIso(gypBirth && gypBirth.value);
+            let gender = currentGypsyGender || 'man';
 
             if (!birthDate) {
-                fbBox.style.display = 'block';
-                alert('Укажите сначала свою дату рождения и пол, а затем нажмите кнопку снова.');
+                dateBox.style.display = 'block';
+                alert('Укажите сначала свою дату рождения, а затем нажмите кнопку снова.');
                 return;
             }
 
@@ -390,8 +495,10 @@
                 return;
             }
 
+            currentGypsyBirthDate = birthDate;
             localStorage.setItem('mirasvet_birth_date', birthDate);
             localStorage.setItem('mirasvet_gender', gender);
+            updateGypsyGreetingBanner();
             renderGypsyHeader();
 
             await window.GornitsaSoulmateEngine.loadConfigFromServer();
@@ -399,12 +506,10 @@
             if (!calc) return;
 
             currentGypsyCalc = calc;
-            currentGypsyGender = gender;
-            currentGypsyBirthDate = birthDate;
             currentDiagCfg = window.getDiagnostikaConfig ? await window.getDiagnostikaConfig() : (window.DIAGNOSTIKA_DEFAULT_DATA || {});
 
-            document.getElementById('gildBtn').style.display = 'none';
-            fbBox.style.display = 'none';
+            document.getElementById('gypsyChoiceActions').style.display = 'none';
+            dateBox.style.display = 'none';
 
             renderBloodQuestionsStep(false);
         }
@@ -515,15 +620,8 @@
         loadGypsyTextsFromAdmin();
         renderGypsyHeader();
         loadGypsyPortraitFromPloshad();
-        const savedInit = getSavedUserBirthAndGender();
-        if (!savedInit.birthDate) {
-            document.getElementById('gypsyFallbackBox').style.display = 'block';
-        } else {
-            document.getElementById('gypBirthInput').value = savedInit.birthDate;
-            document.getElementById('gypGenderInput').value = savedInit.gender;
-        }
+        resolveUserBirthAndGender();
     </script>
-    <script src="auth.js"></script>
     <script src="news.js"></script>
     <script src="scene-controls.js"></script>
 </body>
