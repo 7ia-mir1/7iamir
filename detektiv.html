@@ -94,10 +94,13 @@
             color: #1b5e20;
             font-size: 21px;
         }
-        .bonus-banner p {
+        .bonus-banner p, .bonus-banner .bonus-text {
             margin: 0;
             font-size: 15.5px;
             color: #2b1708;
+        }
+        .bonus-banner .bonus-text p {
+            margin: 6px 0;
         }
 
         .form-grid {
@@ -324,9 +327,9 @@
         <div id="firstVisitDetectiveWrap">
             <div class="bonus-banner" id="bonusBanner">
                 <h2 id="detBonusTitle">🎁 Премия +1000 монет на ваш счёт в Банке!</h2>
-                <p id="detBonusText">
+                <div id="detBonusText" class="bonus-text">
                     Заполните личное досье для розыска вашей второй половинки (загрузите фото, укажите национальность, цвет крови и контакты) — и Детектив сразу переведёт <b>1000 монет</b> на ваш банковский счёт!
-                </p>
+                </div>
             </div>
 
             <form id="detectiveForm" class="form-grid" onsubmit="saveDetectiveProfile(event)">
@@ -480,7 +483,7 @@
             if (saved) {
                 document.getElementById('firstVisitDetectiveWrap').style.display = 'none';
                 const box = document.getElementById('secondVisitDetectiveBox');
-                document.getElementById('secondVisitDetectiveText').textContent = customSecondVisitMessage;
+                renderRichText(document.getElementById('secondVisitDetectiveText'), customSecondVisitMessage);
                 box.style.display = 'block';
                 return;
             }
@@ -583,6 +586,21 @@
             }
         }
 
+        function renderRichText(el, rawVal) {
+            if (!el || typeof rawVal !== 'string' || !rawVal.trim()) return;
+            let val = rawVal.trim();
+            if (/&lt;[a-z\/]/i.test(val)) {
+                const tmp = document.createElement('textarea');
+                tmp.innerHTML = val;
+                val = tmp.value;
+            }
+            if (/<[a-z][\s\S]*>/i.test(val)) {
+                el.innerHTML = val;
+            } else {
+                el.textContent = val;
+            }
+        }
+
         function applyDetektivConfigObject(c) {
             if (!c || typeof c !== 'object') return;
 
@@ -598,7 +616,7 @@
             setTxt('detMainTitle', c.mainTitle);
             setTxt('detMainSubtitle', c.mainSubtitle);
             setTxt('detBonusTitle', c.bonusTitle);
-            setTxt('detBonusText', c.bonusText);
+            renderRichText(document.getElementById('detBonusText'), c.bonusText);
             setTxt('photoBtnTextSpan', c.photoBtnText);
             setTxt('detPhotoHint', c.photoHint);
             setTxt('lblNationality', c.labelNationality);
@@ -623,8 +641,7 @@
             }
             if (c.secondVisitText) {
                 customSecondVisitMessage = c.secondVisitText;
-                const secP = document.getElementById('secondVisitDetectiveText');
-                if (secP) secP.textContent = customSecondVisitMessage;
+                renderRichText(document.getElementById('secondVisitDetectiveText'), customSecondVisitMessage);
             }
             if (c.successAlert) {
                 detektivSuccessAlert = c.successAlert;

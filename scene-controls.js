@@ -94,17 +94,18 @@
                 transform: scale(1.08);
             }
             .gsc-btn.gsc-share-btn {
-                width: auto;
-                min-width: 88px;
+                width: 86px;
+                max-width: 86px;
                 height: 40px;
-                padding: 0 14px;
+                padding: 0 4px;
                 background: linear-gradient(180deg, #ff8c00 0%, #ea580c 100%);
                 color: #ffffff;
                 border: 2px solid #ffd700;
-                font-family: 'Georgia', serif;
-                font-size: 15px;
+                font-family: Arial, sans-serif;
+                font-size: 12px;
                 font-weight: bold;
-                gap: 6px;
+                white-space: nowrap;
+                overflow: hidden;
                 text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
                 box-shadow: 0 3px 10px rgba(234, 88, 12, 0.5);
             }
@@ -357,7 +358,7 @@
         bottomStrip.id = 'gornitsaBottomRightStrip';
         bottomStrip.className = 'gsc-bottom-strip';
         bottomStrip.innerHTML = `
-            <button type="button" class="gsc-btn gsc-share-btn" id="gscShareBtn" title="Поделиться ссылкой на сайт с друзьями">📤 Поделиться</button>
+            <button type="button" class="gsc-btn gsc-share-btn" id="gscShareBtn" title="Поделиться ссылкой на сайт с друзьями">Поделиться</button>
         `;
         document.body.appendChild(bottomStrip);
 
