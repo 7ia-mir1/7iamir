@@ -17,7 +17,7 @@
                 <div class="diag-modal-window">
                     <div class="diag-header">
                         <h3 id="diagModalTitle">Сундук — Архив диагностик</h3>
-                        <button class="diag-close-btn" id="diagCloseBtn">✕ Закрыть</button>
+                        <button class="diag-close-btn" id="diagCloseBtn">← Вернуться</button>
                     </div>
                     <div class="diag-body" id="diagModalBody"></div>
                 </div>

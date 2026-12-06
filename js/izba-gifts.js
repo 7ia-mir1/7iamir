@@ -135,7 +135,7 @@
         box.innerHTML = `
             <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; border-bottom:2px dashed rgba(99,35,59,0.4); padding-bottom:10px; margin-bottom:14px;">
                 <h2 style="margin:0; color:#4a1529; font-size:21px;">${title}</h2>
-                <button type="button" id="izbaGiftWideClose" style="background:linear-gradient(180deg,#8b1e0b,#520f04); color:#ffe599; border:1.5px solid #d4af37; border-radius:8px; padding:6px 16px; font-family:Georgia,serif; font-weight:bold; cursor:pointer;">✕ Закрыть</button>
+                <button type="button" id="izbaGiftWideClose" style="background:linear-gradient(180deg,#8b1e0b,#520f04); color:#ffe599; border:1.5px solid #d4af37; border-radius:8px; padding:6px 16px; font-family:Georgia,serif; font-weight:bold; cursor:pointer;">← Вернуться</button>
             </div>
             <div>${htmlContent}</div>
         `;
