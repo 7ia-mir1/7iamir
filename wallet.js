@@ -12,9 +12,14 @@
  */
 
 (function (window) {
+    const WELCOME_COINS_AMOUNT = 1000;
+
+    function getUserId() {
+        return localStorage.getItem('GORNITSA_USER_ID') || sessionStorage.getItem('7ia_my_id') || 'guest';
+    }
+
     function getStorageKey() {
-        const uid = localStorage.getItem('GORNITSA_USER_ID') || sessionStorage.getItem('7ia_my_id') || 'guest';
-        return `GORNITSA_ECONOMY_V1_${uid}`;
+        return `GORNITSA_ECONOMY_V1_${getUserId()}`;
     }
 
     function getCurrentMonthKey() {
@@ -31,48 +36,75 @@
         return 'GORN-' + Math.random().toString(36).substring(2, 7).toUpperCase();
     }
 
-    const defaultState = {
-        initialized: true,
-        bankBalance: 1000,         // Стартовый приветственный баланс в Банке при регистрации (1000 монет)
-        cashBalance: 0,            // Наличные в мешочке (нужно снять в Банке или положить в мешочек)
-        walletTaken: false,        // Взят ли мешочек со стола в Горнице с собой
-        currentMonth: getCurrentMonthKey(),
-        visitedDays: [],           // Даты посещений в текущем месяце ['YYYY-MM-DD']
-        udarnikPrivilege: true,    // В первый месяц действует стартовая привилегия (скидка 50% на Диагностику, 90% к Бабе-Яге)
-        detectiveBonusClaimed: false, // Получена ли премия 1000 монет у Детектива за анкету поиска
-        refCode: generateRefCode(),
-        referralsCount: 0,
-        lastIdeaDate: '',
-        ideasTodayCount: 0,
-        transactions: [
-            {
-                id: Date.now(),
-                date: new Date().toLocaleString('ru-RU'),
-                type: 'bank_in',
-                amount: 1000,
-                title: 'Приветственный подарок при регистрации (на счёт в Банке)'
-            }
-        ],
-        diagnosticsArchive: [],    // Архив заказанных Диагностик (для Сундука на площади)
-        adminSuggestions: []       // Предложения для страницы Админа
-    };
+    function buildFreshDefaultState() {
+        return {
+            initialized: true,
+            welcomeBonusGranted: true,
+            bankBalance: WELCOME_COINS_AMOUNT,
+            cashBalance: 0,
+            walletTaken: false,
+            currentMonth: getCurrentMonthKey(),
+            visitedDays: [],
+            udarnikPrivilege: true,
+            detectiveBonusClaimed: false,
+            refCode: generateRefCode(),
+            referralsCount: 0,
+            lastIdeaDate: '',
+            ideasTodayCount: 0,
+            transactions: [
+                {
+                    id: Date.now(),
+                    date: new Date().toLocaleString('ru-RU'),
+                    type: 'bank_in',
+                    amount: WELCOME_COINS_AMOUNT,
+                    title: 'Приветственный подарок при регистрации (на счёт в Банке)'
+                }
+            ],
+            diagnosticsArchive: [],
+            adminSuggestions: []
+        };
+    }
 
     const GornitsaWallet = {
         state: null,
 
         init: function () {
+            const uid = getUserId();
             const key = getStorageKey();
+            const fresh = buildFreshDefaultState();
+
             try {
                 const raw = localStorage.getItem(key);
                 if (raw) {
-                    this.state = Object.assign({}, defaultState, JSON.parse(raw));
+                    const parsed = JSON.parse(raw);
+                    this.state = Object.assign({}, fresh, parsed);
+                    // Если кошелёк был инициализирован с нулевым балансом и подарок ещё не выдавался — начисляем 1000 монет
+                    if (!parsed.welcomeBonusGranted && Number(this.state.bankBalance || 0) === 0 && Number(this.state.cashBalance || 0) === 0) {
+                        this.state.bankBalance = WELCOME_COINS_AMOUNT;
+                        this.state.welcomeBonusGranted = true;
+                        this.addTransaction('bank_in', WELCOME_COINS_AMOUNT, 'Приветственный подарок при регистрации (на счёт в Банке)');
+                        this.save();
+                    }
                 } else {
-                    this.state = JSON.parse(JSON.stringify(defaultState));
-                    this.save();
+                    // Если у этого пользователя ранее в браузере лежал старый ключ без суффикса ID — мигрируем его
+                    const legacyRaw = uid !== 'guest' ? localStorage.getItem('GORNITSA_ECONOMY_V1') : null;
+                    if (legacyRaw) {
+                        const legacyParsed = JSON.parse(legacyRaw);
+                        this.state = Object.assign({}, fresh, legacyParsed);
+                        if (!legacyParsed.welcomeBonusGranted && Number(this.state.bankBalance || 0) === 0 && Number(this.state.cashBalance || 0) === 0) {
+                            this.state.bankBalance = WELCOME_COINS_AMOUNT;
+                            this.state.welcomeBonusGranted = true;
+                        }
+                        this.save();
+                    } else {
+                        this.state = fresh;
+                        this.save();
+                    }
                 }
             } catch (e) {
                 console.error('Ошибка чтения памяти кошелька:', e);
-                this.state = JSON.parse(JSON.stringify(defaultState));
+                this.state = fresh;
+                this.save();
             }
 
             this.checkMonthlySettlement();
@@ -91,12 +123,14 @@
             }
         },
 
-        // Добавление записи в историю операций (для Банка)
         addTransaction: function (type, amount, title) {
+            if (!Array.isArray(this.state.transactions)) {
+                this.state.transactions = [];
+            }
             this.state.transactions.unshift({
                 id: Date.now() + Math.floor(Math.random() * 1000),
                 date: new Date().toLocaleString('ru-RU'),
-                type: type, // 'bank_in', 'withdraw', 'deposit', 'cash_spend'
+                type: type,
                 amount: amount,
                 title: title
             });
@@ -105,22 +139,23 @@
             }
         },
 
-        // Ежедневная отметка в Табеле посещений
         markAttendanceToday: function () {
             const today = getTodayDateString();
+            if (!Array.isArray(this.state.visitedDays)) {
+                this.state.visitedDays = [];
+            }
             if (!this.state.visitedDays.includes(today)) {
                 this.state.visitedDays.push(today);
                 this.save();
-                return true; // Сегодня отмечен впервые
+                return true;
             }
             return false;
         },
 
-        // Проверка смены месяца и расчёт служивой зарплаты (22 дня из 30)
         checkMonthlySettlement: function () {
             const nowMonth = getCurrentMonthKey();
             if (this.state.currentMonth !== nowMonth) {
-                const daysCount = this.state.visitedDays.length;
+                const daysCount = (this.state.visitedDays || []).length;
                 let payout = 0;
                 let note = '';
 
@@ -145,9 +180,8 @@
             }
         },
 
-        // Принудительный расчёт зарплаты в последний день месяца (или для теста в Кабинете труда)
         settleCurrentMonthNow: function () {
-            const daysCount = this.state.visitedDays.length;
+            const daysCount = (this.state.visitedDays || []).length;
             let payout = 0;
             let note = '';
 
@@ -167,12 +201,10 @@
             return { daysCount, payout, udarnik: this.state.udarnikPrivilege, note };
         },
 
-        // Синоним load() для обратной совместимости (чтобы не ломались вызовы GornitsaWallet.load())
         load: function () {
             return this.init();
         },
 
-        // Начисление заработанных монет (все заработки идут В БАНК на счёт!)
         earnToBank: function (amount, reason) {
             this.init();
             amount = Math.floor(Number(amount) || 0);
@@ -183,7 +215,6 @@
             return true;
         },
 
-        // Списание монет с банковского счёта (например, при проигрыше в Шахматы или Шашки)
         deductFromBank: function (amount, reason) {
             this.init();
             amount = Math.floor(Number(amount) || 0);
@@ -194,8 +225,8 @@
             return amount;
         },
 
-        // Премия 1000 монет у Детектива за заполнение анкеты на поиск половинки
         claimDetectiveBonus: function () {
+            this.init();
             if (this.state.detectiveBonusClaimed) {
                 return { ok: false, msg: 'Премия в 1000 монет за анкету у Детектива уже была получена ранее.' };
             }
@@ -204,8 +235,8 @@
             return { ok: true, msg: 'На ваш счёт в Банке зачислена премия 1000 монет!' };
         },
 
-        // Обналичивание в Банке: перевод со счёта в кошелёк/мешочек
         withdrawToWallet: function (amount) {
+            this.init();
             amount = Math.floor(Number(amount) || 0);
             if (amount <= 0) return { ok: false, msg: 'Укажите сумму больше нуля.' };
             if (this.state.bankBalance < amount) {
@@ -218,8 +249,8 @@
             return { ok: true, msg: `В кошелёк переведено ${amount} монет наличными.` };
         },
 
-        // Положить наличные из мешочка обратно на счёт в Банке
         depositToBank: function (amount) {
+            this.init();
             amount = Math.floor(Number(amount) || 0);
             if (amount <= 0) return { ok: false, msg: 'Укажите сумму больше нуля.' };
             if (this.state.cashBalance < amount) {
@@ -232,16 +263,15 @@
             return { ok: true, msg: `На счёт в Банке положено ${amount} монет.` };
         },
 
-        // Управление мешочком на столе в Горнице: взять с собой (true) или оставить на столе (false)
         setWalletTaken: function (taken) {
+            this.init();
             this.state.walletTaken = Boolean(taken);
             this.save();
             return this.state.walletTaken;
         },
 
-        // Оплата любого сервиса ТОЛЬКО наличными из взятого с собой кошелька!
         payCash: function (baseCost, serviceType, description) {
-            // 1. Проверяем, не забыл ли игрок кошелёк на столе в Горнице
+            this.init();
             if (!this.state.walletTaken) {
                 return {
                     ok: false,
@@ -250,7 +280,6 @@
                 };
             }
 
-            // 2. Считаем стоимость с учётом льгот ударника (50% на Диагностику, 90% к Бабе-Яге)
             let finalCost = Math.floor(Number(baseCost) || 0);
             let discountApplied = 0;
 
@@ -264,7 +293,6 @@
                 }
             }
 
-            // 3. Проверяем, хватает ли наличных в мешочке
             if (this.state.cashBalance < finalCost) {
                 return {
                     ok: false,
@@ -276,7 +304,6 @@
                 };
             }
 
-            // 4. Списываем наличные
             this.state.cashBalance -= finalCost;
             const discText = discountApplied > 0 ? ` (со скидкой ${discountApplied}%)` : '';
             this.addTransaction('cash_spend', finalCost, `${description}${discText}`);
@@ -291,8 +318,8 @@
             };
         },
 
-        // Сохранение заказанной Диагностики в Архивный Сундук
         saveDiagnosticToArchive: function (pairData) {
+            this.init();
             this.state.diagnosticsArchive.unshift({
                 id: Date.now(),
                 date: new Date().toLocaleString('ru-RU'),
@@ -304,7 +331,6 @@
             this.save();
         },
 
-        // Диалоговое окно при клике на Кошелёк/Мешочек на столе в Горнице
         openTablePurseModal: function () {
             this.init();
             let existing = document.getElementById('gornitsaPurseModal');
@@ -394,7 +420,6 @@
             };
         },
 
-        // Верхняя ненавязчивая плашка состояния (опционально для локаций вне Горницы)
         mountHUD: function (containerId) {
             let hud = document.getElementById('gornitsaWalletHUD');
             if (!hud) {
@@ -440,7 +465,6 @@
 
     GornitsaWallet.init();
 
-    // Когда auth.js подставит ID вошедшего пользователя — перечитываем баланс именно под этот ID
     if (window.GornitsaAuth && window.GornitsaAuth.ready) {
         window.GornitsaAuth.ready.then(user => {
             if (user && user.id) {
