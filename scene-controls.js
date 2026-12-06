@@ -424,7 +424,7 @@
                     <div class="gsc-share-grid" id="gscShareGrid"></div>
                     <div class="gsc-share-actions">
                         <button type="button" class="gsc-action-btn" id="gscCopyLinkBtn">📋 Копировать ссылку</button>
-                        <button type="button" class="gsc-action-btn" id="gscSystemShareBtn">📲 Меню устройства</button>
+                        <button type="button" class="gsc-action-btn" id="gscSystemShareBtn">📲 Другие варианты</button>
                     </div>
                 </div>
             `;
