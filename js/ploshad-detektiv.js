@@ -1,5 +1,13 @@
 /* === АВТОНОМНЫЙ МОДУЛЬ: ОТКРЫТИЕ ДЕТЕКТИВНОГО АГЕНТСТВА НА ПЛОЩАДИ (ploshad-detektiv.js) === */
 (function () {
+    function resolveDetectiveUrl() {
+        const path = (window.location.pathname || '').replace(/\\/g, '/');
+        if (path.includes('/pages/')) {
+            return 'detektiv.html';
+        }
+        return 'detektiv.html';
+    }
+
     function openDetectiveAgency() {
         if (typeof window.openDetectiveModal === 'function') {
             window.openDetectiveModal();
@@ -22,7 +30,7 @@
             return;
         }
 
-        window.location.href = 'detektiv.html';
+        window.location.href = resolveDetectiveUrl();
     }
 
     function isPloshadScene() {
@@ -39,6 +47,21 @@
         return curLoc === 'ploshad';
     }
 
+    function matchesDetectiveText(el) {
+        if (!el) return false;
+        const text = (el.textContent || '').trim().toLowerCase();
+        if (text.length > 0 && text.length < 120) {
+            if (text.includes('детективн') || text.includes('сыскн') || text === 'детектив') {
+                return true;
+            }
+        }
+        const aria = (el.getAttribute('aria-label') || el.getAttribute('title') || el.getAttribute('alt') || '').trim().toLowerCase();
+        if (aria.includes('детективн') || aria.includes('сыскн') || aria.includes('детектив')) {
+            return true;
+        }
+        return false;
+    }
+
     function isDetectiveTarget(el) {
         if (!el || typeof el.closest !== 'function') return false;
         const match = el.closest(
@@ -51,25 +74,22 @@
         );
         if (match) return true;
 
-        const text = (el.textContent || '').trim().toLowerCase();
-        if (text.includes('детективн') || text.includes('сыскн')) {
-            return true;
-        }
+        if (matchesDetectiveText(el)) return true;
 
-        const aria = (el.getAttribute('aria-label') || el.getAttribute('title') || '').trim().toLowerCase();
-        if (aria.includes('детективн') || aria.includes('сыскн')) {
-            return true;
-        }
+        const childWithText = el.querySelector ? el.querySelector('[title*="Детектив" i], [aria-label*="Детектив" i], [alt*="Детектив" i]') : null;
+        if (childWithText) return true;
 
         return false;
     }
 
     document.addEventListener('click', (e) => {
         if (!isPloshadScene()) return;
-        const target = e.target && e.target.closest ? e.target.closest('a, button, area, [role="button"], [data-action], [data-target], [data-loc], .hotspot, .scene-hotspot, .map-zone, div') : null;
-        if (!target) return;
+        const rawTarget = e.target;
+        const target = rawTarget && rawTarget.closest
+            ? rawTarget.closest('a, button, area, [role="button"], [data-action], [data-target], [data-loc], .hotspot, .scene-hotspot, .map-zone, img, div, span')
+            : null;
 
-        if (isDetectiveTarget(target)) {
+        if (target && isDetectiveTarget(target)) {
             e.preventDefault();
             e.stopPropagation();
             e.stopImmediatePropagation();

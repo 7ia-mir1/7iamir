@@ -78,7 +78,6 @@
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     this.state = Object.assign({}, fresh, parsed);
-                    // Если кошелёк был инициализирован с нулевым балансом и подарок ещё не выдавался — начисляем 1000 монет
                     if (!parsed.welcomeBonusGranted && Number(this.state.bankBalance || 0) === 0 && Number(this.state.cashBalance || 0) === 0) {
                         this.state.bankBalance = WELCOME_COINS_AMOUNT;
                         this.state.welcomeBonusGranted = true;
@@ -86,7 +85,6 @@
                         this.save();
                     }
                 } else {
-                    // Если у этого пользователя ранее в браузере лежал старый ключ без суффикса ID — мигрируем его
                     const legacyRaw = uid !== 'guest' ? localStorage.getItem('GORNITSA_ECONOMY_V1') : null;
                     if (legacyRaw) {
                         const legacyParsed = JSON.parse(legacyRaw);
@@ -270,13 +268,25 @@
             return this.state.walletTaken;
         },
 
+        // Все расчёты ведутся строго через наличные монеты из взятого с собой кошелька
         payCash: function (baseCost, serviceType, description) {
             this.init();
             if (!this.state.walletTaken) {
                 return {
                     ok: false,
                     code: 'WALLET_FORGOTTEN',
-                    msg: 'Хватились за пояс — а мешочка с монетами нет! Вы забыли кошелёк на столе в Горнице. Придётся вернуться в Горницу и взять его с собой.'
+                    msg: 'Вы забыли кошелёк дома.'
+                };
+            }
+
+            if (Number(this.state.cashBalance || 0) <= 0) {
+                return {
+                    ok: false,
+                    code: 'EMPTY_WALLET',
+                    required: Math.floor(Number(baseCost) || 0),
+                    cash: 0,
+                    bank: this.state.bankBalance,
+                    msg: 'У вас в кошельке 0 монет. Снимите наличные в банке.'
                 };
             }
 
@@ -300,7 +310,7 @@
                     required: finalCost,
                     cash: this.state.cashBalance,
                     bank: this.state.bankBalance,
-                    msg: `В вашем мешочке недостаточно наличных монет! Нужно: ${finalCost} мон., а в кошельке сейчас: ${this.state.cashBalance} мон. (В Банке на счёте: ${this.state.bankBalance} мон. — зайдите в Банк на Площади, чтобы обналичить).`
+                    msg: `В вашем кошельке недостаточно наличных монет! Нужно: ${finalCost} монет, а в кошельке сейчас: ${this.state.cashBalance} монет. Снимите наличные в банке.`
                 };
             }
 
@@ -314,7 +324,7 @@
                 paid: finalCost,
                 discountApplied: discountApplied,
                 remainingCash: this.state.cashBalance,
-                msg: `Оплачено наличными из мешочка: ${finalCost} монет${discText}.`
+                msg: `Оплачено наличными из кошелька: ${finalCost} монет${discText}.`
             };
         },
 
@@ -446,7 +456,7 @@
 
             const purseInfo = this.state.walletTaken
                 ? `<span style="color:#98fb98;">👛 В кошельке: <b>${this.state.cashBalance}</b> мон.</span>`
-                : `<span style="color:#ff8a80;" title="Вы вышли без кошелька! Расплатиться наличными нельзя.">👛 Кошелёк забыт в Горнице!</span>`;
+                : `<span style="color:#ff8a80;" title="Вы забыли кошелёк дома.">👛 Вы забыли кошелёк дома.</span>`;
 
             const privInfo = this.state.udarnikPrivilege
                 ? `<span style="background:#6b3e18;border:1px solid #ffd700;padding:2px 8px;border-radius:8px;font-size:12px;color:#ffd700;">⭐ Льгота 50%/90%</span>`
