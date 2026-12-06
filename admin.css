@@ -132,6 +132,11 @@ body {
     padding: 20px;
 }
 .admin-panel.active { display: block; }
+.admin-panel.ext-module-panel {
+    padding: 0;
+    border: none;
+    background: transparent;
+}
 
 /* Формы и редакторы */
 .content-editor-grid {

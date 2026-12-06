@@ -21,7 +21,10 @@ const expandedMediaCats = { gramophone: true, bayun: false, mirror: false, cinem
 
 function switchAdminTab(tab) {
     document.querySelectorAll('.tabs-row .tab-btn').forEach(btn => btn.classList.remove('active'));
-    document.querySelectorAll('.admin-panel').forEach(panel => panel.classList.remove('active'));
+    document.querySelectorAll('.admin-panel').forEach(panel => {
+        panel.classList.remove('active');
+        panel.style.display = '';
+    });
 
     const cap = tab.charAt(0).toUpperCase() + tab.slice(1);
     const btn = document.getElementById(`admTab${cap}`);
@@ -30,6 +33,120 @@ function switchAdminTab(tab) {
     if (panel) panel.classList.add('active');
     sessionStorage.setItem('GORNITSA_ADMIN_TAB', tab);
 }
+
+/* === ПРЕОБРАЗОВАНИЕ ПОЛОСОК-АККОРДЕОНОВ В ЕДИНЫЕ КНОПКИ-ВКЛАДКИ === */
+(function initAccordionToTabsNormalizer() {
+    let extCounter = 0;
+
+    function isProtectedContainer(el) {
+        if (!el || el.nodeType !== 1) return true;
+        return (
+            el.classList.contains('admin-panel') ||
+            el.classList.contains('top-row') ||
+            el.classList.contains('stats-bar') ||
+            el.classList.contains('organizer-nav-box') ||
+            el.dataset.tabified === '1'
+        );
+    }
+
+    function convertAccordionModule(wrap, toggleBtn, innerPanel) {
+        const tabsRow = document.querySelector('.tabs-row');
+        const adminScroll = document.querySelector('main.admin-scroll') || document.body;
+        if (!tabsRow || !wrap || !toggleBtn || !innerPanel) return;
+        if (wrap.dataset.tabified === '1') return;
+
+        wrap.dataset.tabified = '1';
+        extCounter += 1;
+
+        const rawKey = (wrap.id || toggleBtn.id || ('mod' + extCounter)).replace(/[^a-zA-Z0-9_]/g, '');
+        const tabKey = 'ext_' + rawKey;
+        const capKey = tabKey.charAt(0).toUpperCase() + tabKey.slice(1);
+
+        // Создаём аккуратную кнопку-вкладку в верхнем ряду
+        const newBtn = document.createElement('button');
+        newBtn.type = 'button';
+        newBtn.className = 'tab-btn';
+        newBtn.id = 'admTab' + capKey;
+        newBtn.innerHTML = toggleBtn.innerHTML.trim();
+        tabsRow.appendChild(newBtn);
+
+        // Создаём стандартную панель под вкладками и переносим туда модуль без потери обработчиков
+        const panelBox = document.createElement('div');
+        panelBox.className = 'admin-panel ext-module-panel';
+        panelBox.id = 'panel' + capKey;
+
+        toggleBtn.style.display = 'none';
+        wrap.style.margin = '0';
+        innerPanel.style.marginTop = '0';
+
+        panelBox.appendChild(wrap);
+        adminScroll.appendChild(panelBox);
+
+        newBtn.onclick = () => {
+            switchAdminTab(tabKey);
+            if (getComputedStyle(innerPanel).display === 'none') {
+                toggleBtn.click();
+            }
+        };
+
+        // Если этот раздел был открыт до перезагрузки — восстанавливаем его
+        if (sessionStorage.getItem('GORNITSA_ADMIN_TAB') === tabKey) {
+            newBtn.click();
+        }
+    }
+
+    function scanAndConvertModules() {
+        const tabsRow = document.querySelector('.tabs-row');
+        const adminScroll = document.querySelector('main.admin-scroll');
+        const roots = [tabsRow, adminScroll].filter(Boolean);
+
+        roots.forEach(root => {
+            const children = Array.from(root.children);
+            children.forEach(child => {
+                if (isProtectedContainer(child)) return;
+
+                // Вариант 1: обёртка <div> с кнопкой и скрытой панелью внутри (как admin-beggar.js и др.)
+                if (child.tagName === 'DIV') {
+                    const directBtn = Array.from(child.children).find(c => c.tagName === 'BUTTON');
+                    const directPanel = Array.from(child.children).find(c => c.tagName === 'DIV');
+                    if (directBtn && directPanel) {
+                        convertAccordionModule(child, directBtn, directPanel);
+                    }
+                    return;
+                }
+
+                // Вариант 2: отдельная кнопка (не .tab-btn) + соседний <div>
+                if (child.tagName === 'BUTTON' && !child.classList.contains('tab-btn')) {
+                    const nextEl = child.nextElementSibling;
+                    if (nextEl && nextEl.tagName === 'DIV' && !isProtectedContainer(nextEl)) {
+                        const syntheticWrap = document.createElement('div');
+                        syntheticWrap.id = nextEl.id ? (nextEl.id + '_wrap') : ('modWrap_' + (extCounter + 1));
+                        syntheticWrap.appendChild(child);
+                        syntheticWrap.appendChild(nextEl);
+                        convertAccordionModule(syntheticWrap, child, nextEl);
+                    }
+                }
+            });
+        });
+    }
+
+    function startWatcher() {
+        scanAndConvertModules();
+        const tabsRow = document.querySelector('.tabs-row');
+        const adminScroll = document.querySelector('main.admin-scroll');
+        const observer = new MutationObserver(() => scanAndConvertModules());
+        if (tabsRow) observer.observe(tabsRow, { childList: true });
+        if (adminScroll) observer.observe(adminScroll, { childList: true });
+
+        [100, 300, 700, 1500].forEach(ms => setTimeout(scanAndConvertModules, ms));
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', startWatcher);
+    } else {
+        startWatcher();
+    }
+})();
 
 /* === ЦЫГАНКА И СТАРТОВЫЙ БОНУС === */
 async function loadGypsyAndCoinsSettings() {
