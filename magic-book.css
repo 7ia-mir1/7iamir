@@ -4,7 +4,7 @@
     position: fixed;
     inset: 0;
     background: rgba(10, 6, 3, 0.88);
-    z-index: 300;
+    z-index: 10020;
     display: none;
     justify-content: center;
     align-items: center;
@@ -264,7 +264,7 @@ h3.book-sec-heading {
     position: fixed;
     inset: 0;
     background: rgba(12, 8, 4, 0.85);
-    z-index: 360;
+    z-index: 10040;     
     display: none;
     justify-content: center;
     align-items: center;
@@ -366,7 +366,7 @@ h3.book-sec-heading {
     position: fixed;
     inset: 0;
     background: rgba(0, 0, 0, 0.74);
-    z-index: 420;
+   z-index: 10060;
     display: none;
     justify-content: center;
     align-items: center;
