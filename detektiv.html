@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
@@ -120,7 +120,6 @@
             text-align: center;
         }
 
-        /* Фото-рамка уменьшена ровно в 1,5 раза (140x160px вместо 210x240px) */
         .photo-preview-frame {
             width: 140px;
             height: 160px;
@@ -280,7 +279,6 @@
             background: linear-gradient(180deg, #388e3c 0%, #256f29 100%);
         }
 
-        /* Табличка при повторном посещении Детектива */
         .second-visit-detective-box {
             display: none;
             background: rgba(255, 250, 235, 0.96);
@@ -303,8 +301,8 @@
     <div class="detective-scroll">
         <div class="top-row">
             <div>
-                <h1 style="margin:0; font-size:26px; color:#5a1807;">🕵️‍♂️ Сыскное Бюро Детектива</h1>
-                <div style="font-size:15px; color:#5a3818; margin-top:3px;">
+                <h1 id="detMainTitle" style="margin:0; font-size:26px; color:#5a1807;">🕵️‍♂️ Сыскное Бюро Детектива</h1>
+                <div id="detMainSubtitle" style="font-size:15px; color:#5a3818; margin-top:3px;">
                     Розыск вашей единственной родной половинки по всем уровням биополей и цвету крови
                 </div>
             </div>
@@ -315,52 +313,48 @@
             </div>
         </div>
 
-        <!-- Табличка при повторном заходе к Детективу -->
         <div class="second-visit-detective-box" id="secondVisitDetectiveBox">
-            <h2 style="margin-top:0; color:#5a1807;">🕵️‍♂️ Послание от Главного Сыщика</h2>
+            <h2 id="secondVisitDetectiveTitle" style="margin-top:0; color:#5a1807;">🕵️‍♂️ Послание от Главного Сыщика</h2>
             <p id="secondVisitDetectiveText"></p>
             <div style="margin-top:20px;">
                 <button class="close-btn" onclick="closeDetective()">Вернуться назад</button>
             </div>
         </div>
 
-        <!-- Анкета первого визита -->
         <div id="firstVisitDetectiveWrap">
             <div class="bonus-banner" id="bonusBanner">
-                <h2>🎁 Премия +1000 монет на ваш счёт в Банке!</h2>
-                <p>
+                <h2 id="detBonusTitle">🎁 Премия +1000 монет на ваш счёт в Банке!</h2>
+                <p id="detBonusText">
                     Заполните личное досье для розыска вашей второй половинки (загрузите фото, укажите национальность, цвет крови и контакты) — и Детектив сразу переведёт <b>1000 монет</b> на ваш банковский счёт!
                 </p>
             </div>
 
             <form id="detectiveForm" class="form-grid" onsubmit="saveDetectiveProfile(event)">
-                <!-- ФОТОГРАФИИ (РАМКА В 1.5 РАЗА МЕНЬШЕ, ДО 10 ФОТО) -->
                 <div class="photo-column">
                     <div class="photo-preview-frame" id="photoFrame">
-                        <span style="color:#6a4928; font-size:12.5px; padding:10px;">📸 Загрузите ваше фото для картотеки розыска</span>
+                        <span id="photoEmptySpan" style="color:#6a4928; font-size:12.5px; padding:10px;">📸 Загрузите ваше фото для картотеки розыска</span>
                     </div>
 
                     <div class="thumbs-grid" id="thumbsGrid"></div>
 
                     <label class="upload-label">
-                        📂 Выбрать фотографию
+                        <span id="photoBtnTextSpan">📂 Выбрать фотографию</span>
                         <input type="file" id="photoInput" accept="image/*,.heic,.heif,.webp,.bmp,.png,.jpg,.jpeg" multiple style="display:none;" onchange="handlePhotoUpload(event)">
                     </label>
                     <div class="photo-counter" id="photoCounter">Загружено: 0 из 10 фото</div>
-                    <div style="font-size:12px; color:#5a3818; margin-top:6px;">
+                    <div id="detPhotoHint" style="font-size:12px; color:#5a3818; margin-top:6px;">
                         Фото автоматически уменьшается и адаптируется (до 10 шт., любые расширения и с телефона).
                     </div>
                 </div>
 
-                <!-- ПОЛЯ АНКЕТЫ (УБРАНЫ: ИМЯ, ПОЛ, ДАТА РОЖДЕНИЯ) -->
                 <div class="fields-column">
                     <div class="field-group">
-                        <label>Национальность / Корни *</label>
+                        <label id="lblNationality" for="profNationality">Национальность / Корни *</label>
                         <input type="text" id="profNationality" required placeholder="Укажите вашу национальность">
                     </div>
 
                     <div class="field-group">
-                        <label>Цвет крови (по п.11 Диагностики) *</label>
+                        <label id="lblBloodColor" for="profBloodColor">Цвет крови (по п.11 Диагностики) *</label>
                         <select id="profBloodColor" required>
                             <option value="Красный">Красный (основной вид)</option>
                             <option value="Розовый">Розовый (редкий вид)</option>
@@ -371,23 +365,23 @@
                     </div>
 
                     <div class="field-group full">
-                        <label>Город и Страна проживания *</label>
+                        <label id="lblLocation" for="profLocation">Город и Страна проживания *</label>
                         <input type="text" id="profLocation" required placeholder="Например: Льеж, Бельгия">
                     </div>
 
                     <div class="field-group full">
-                        <label>🎬 Ссылка на видео (YouTube, Rutube, VK, соцсети или облако)</label>
+                        <label id="lblVideo" for="profVideoUrl">🎬 Ссылка на видео (YouTube, Rutube, VK, соцсети или облако)</label>
                         <input type="url" id="profVideoUrl" placeholder="Вставьте ссылку на видео (https://...)" oninput="updateVideoLinkPreview()">
                         <a id="videoLinkPreview" class="video-Preview-link" href="#" target="_blank" rel="noopener">▶ Открыть и проверить загруженную видеоссылку</a>
                     </div>
 
                     <div class="field-group full">
-                        <label>Как с вами связаться, когда половинка найдётся (Телефон / Telegram / Email) *</label>
+                        <label id="lblContact" for="profContact">Как с вами связаться, когда половинка найдётся (Телефон / Telegram / Email) *</label>
                         <input type="text" id="profContact" required placeholder="Ваш контакт (скрыт до момента взаимного согласия)">
                     </div>
 
                     <div class="field-group full">
-                        <label>О себе и кого вы ищете (увлечения, характер, пожелания)</label>
+                        <label id="lblBio" for="profBio">О себе и кого вы ищете (увлечения, характер, пожелания)</label>
                         <textarea id="profBio" placeholder="Напишите несколько тёплых слов для своей будущей половинки..."></textarea>
                     </div>
 
@@ -413,8 +407,9 @@
         let uploadedPhotos = [];
         let activePhotoIndex = 0;
 
-        // Текст таблички при повторном посещении Детектива:
-        const CUSTOM_SECOND_VISIT_DETECTIVE_MESSAGE = "Ваша анкета уже принята в работу! Не тревожьте Детектива пустыми посещениями и вопросами — когда он отыщет вашу родную половинку, он сам пришлёт вам особое послание. Ступайте с миром!";
+        let photoEmptyText = '📸 Загрузите ваше фото для картотеки розыска';
+        let customSecondVisitMessage = "Ваша анкета уже принята в работу! Не тревожьте Детектива пустыми посещениями и вопросами — когда он отыщет вашу родную половинку, он сам пришлёт вам особое послание. Ступайте с миром!";
+        let detektivSuccessAlert = 'Поздравляем! Ваша анкета передана Детективу на розыск второй половинки.\n\nНа ваш счёт в Банке зачислена премия 1000 монет!';
 
         function renderPhotoGallery() {
             const frame = document.getElementById('photoFrame');
@@ -424,7 +419,7 @@
             counter.textContent = `Загружено: ${uploadedPhotos.length} из ${MAX_PHOTOS} фото`;
 
             if (uploadedPhotos.length === 0) {
-                frame.innerHTML = `<span style="color:#6a4928; font-size:12.5px; padding:10px;">📸 Загрузите ваше фото для картотеки розыска</span>`;
+                frame.innerHTML = `<span id="photoEmptySpan" style="color:#6a4928; font-size:12.5px; padding:10px;">${photoEmptyText}</span>`;
                 grid.innerHTML = '';
                 return;
             }
@@ -485,7 +480,7 @@
             if (saved) {
                 document.getElementById('firstVisitDetectiveWrap').style.display = 'none';
                 const box = document.getElementById('secondVisitDetectiveBox');
-                document.getElementById('secondVisitDetectiveText').textContent = CUSTOM_SECOND_VISIT_DETECTIVE_MESSAGE;
+                document.getElementById('secondVisitDetectiveText').textContent = customSecondVisitMessage;
                 box.style.display = 'block';
                 return;
             }
@@ -576,8 +571,7 @@
             localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
             GornitsaWallet.claimDetectiveBonus();
 
-           alert(detektivSuccessAlert);
-            
+            alert(detektivSuccessAlert);
             loadDetectiveUI();
         }
 
@@ -587,46 +581,103 @@
             } else {
                 window.location.href = 'index.html?loc=detektiv';
             }
-
         }
-let detektivSuccessAlert = 'Поздравляем! Ваша анкета передана Детективу на розыск второй половинки.\n\nНа ваш счёт в Банке зачислена премия 1000 монет!';
+
+        function applyDetektivConfigObject(c) {
+            if (!c || typeof c !== 'object') return;
+
+            const setTxt = (id, val) => {
+                const el = document.getElementById(id);
+                if (el && typeof val === 'string' && val.trim()) el.textContent = val;
+            };
+            const setPh = (id, val) => {
+                const el = document.getElementById(id);
+                if (el && typeof val === 'string' && val.trim()) el.placeholder = val;
+            };
+
+            setTxt('detMainTitle', c.mainTitle);
+            setTxt('detMainSubtitle', c.mainSubtitle);
+            setTxt('detBonusTitle', c.bonusTitle);
+            setTxt('detBonusText', c.bonusText);
+            setTxt('photoBtnTextSpan', c.photoBtnText);
+            setTxt('detPhotoHint', c.photoHint);
+            setTxt('lblNationality', c.labelNationality);
+            setPh('profNationality', c.placeholderNationality);
+            setTxt('lblBloodColor', c.labelBloodColor);
+            setTxt('lblLocation', c.labelLocation);
+            setPh('profLocation', c.placeholderLocation);
+            setTxt('lblVideo', c.labelVideo);
+            setPh('profVideoUrl', c.placeholderVideo);
+            setTxt('videoLinkPreview', c.videoPreviewText);
+            setTxt('lblContact', c.labelContact);
+            setPh('profContact', c.placeholderContact);
+            setTxt('lblBio', c.labelBio);
+            setPh('profBio', c.placeholderBio);
+            setTxt('saveProfBtn', c.submitBtnText);
+            setTxt('secondVisitDetectiveTitle', c.secondVisitTitle);
+
+            if (c.photoEmptyText) {
+                photoEmptyText = c.photoEmptyText;
+                const emptySpan = document.getElementById('photoEmptySpan');
+                if (emptySpan) emptySpan.textContent = photoEmptyText;
+            }
+            if (c.secondVisitText) {
+                customSecondVisitMessage = c.secondVisitText;
+                const secP = document.getElementById('secondVisitDetectiveText');
+                if (secP) secP.textContent = customSecondVisitMessage;
+            }
+            if (c.successAlert) {
+                detektivSuccessAlert = c.successAlert;
+            }
+
+            if (typeof c.bloodOptionsText === 'string' && c.bloodOptionsText.trim()) {
+                const lines = c.bloodOptionsText
+                    .split(/\r?\n/)
+                    .map(s => s.trim())
+                    .filter(Boolean);
+                const selectEl = document.getElementById('profBloodColor');
+                if (selectEl && lines.length > 0) {
+                    const prevVal = selectEl.value;
+                    selectEl.innerHTML = '';
+                    lines.forEach((line) => {
+                        const opt = document.createElement('option');
+                        opt.value = line;
+                        opt.textContent = line;
+                        selectEl.appendChild(opt);
+                    });
+                    if (lines.includes(prevVal)) selectEl.value = prevVal;
+                }
+            }
+        }
 
         async function applyDetektivTexts() {
+            // 1. Сначала пробуем старый эндпоинт /api/detektiv (для совместимости)
             try {
-                const res = await fetch('/api/detektiv', { cache: 'no-store' });
-                const data = await res.json();
-                if (!data || !data.ok || !data.config) return;
-                const c = data.config;
+                const resOld = await fetch('/api/detektiv', { cache: 'no-store' });
+                if (resOld.ok) {
+                    const dataOld = await resOld.json();
+                    if (dataOld && dataOld.ok && dataOld.config) {
+                        applyDetektivConfigObject(dataOld.config);
+                    }
+                }
+            } catch (e) {}
 
-                const h1 = document.querySelector('.top-row h1');
-                if (h1 && c.mainTitle) h1.textContent = c.mainTitle;
-
-                const sub = document.querySelector('.top-row h1 + div');
-                if (sub && c.mainSubtitle) sub.textContent = c.mainSubtitle;
-
-                const bonusH2 = document.querySelector('#bonusBanner h2');
-                if (bonusH2 && c.bonusTitle) bonusH2.textContent = c.bonusTitle;
-
-                const bonusP = document.querySelector('#bonusBanner p');
-                if (bonusP && c.bonusText) bonusP.textContent = c.bonusText;
-
-                const photoHint = document.querySelector('#photoCounter + div');
-                if (photoHint && c.photoHint) photoHint.textContent = c.photoHint;
-
-                const saveBtn = document.getElementById('saveProfBtn');
-                if (saveBtn && c.submitBtnText) saveBtn.textContent = c.submitBtnText;
-
-                const secH2 = document.querySelector('#secondVisitDetectiveBox h2');
-                if (secH2 && c.secondVisitTitle) secH2.textContent = c.secondVisitTitle;
-
-                const secP = document.getElementById('secondVisitDetectiveText');
-                if (secP && c.secondVisitText) secP.textContent = c.secondVisitText;
-
-                if (c.successAlert) detektivSuccessAlert = c.successAlert;
+            // 2. Затем загружаем полные настройки из админки (/api/content -> detektiv_texts_json)
+            try {
+                const res = await fetch('/api/content', { cache: 'no-store' });
+                if (res.ok) {
+                    const data = await res.json();
+                    const raw = data && data.texts && data.texts.detektiv_texts_json;
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        applyDetektivConfigObject(parsed);
+                    }
+                }
             } catch (e) {
                 console.error('Ошибка загрузки текстов детектива:', e);
             }
         }
+
         applyDetektivTexts();
         loadDetectiveUI();
     </script>
