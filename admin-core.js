@@ -34,6 +34,29 @@ function switchAdminTab(tab) {
     sessionStorage.setItem('GORNITSA_ADMIN_TAB', tab);
 }
 
+/* === СИНХРОНИЗАЦИЯ TEXTAREA С ВИЗУАЛЬНЫМ РЕДАКТОРОМ === */
+function setFieldValueWithRichSync(id, val) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const strVal = val == null ? '' : String(val);
+    el.value = strVal;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+
+    // Если admin-rich-editor.js уже обернул textarea в визуальный редактор — обновляем его содержимое напрямую
+    const syncEditable = () => {
+        const parent = el.parentElement;
+        if (!parent) return;
+        const editable = parent.querySelector('[contenteditable="true"]');
+        if (editable && editable.innerHTML !== strVal) {
+            editable.innerHTML = strVal;
+        }
+    };
+    syncEditable();
+    setTimeout(syncEditable, 120);
+    setTimeout(syncEditable, 400);
+}
+
 /* === ПРЕОБРАЗОВАНИЕ ПОЛОСОК-АККОРДЕОНОВ В ЕДИНЫЕ КНОПКИ-ВКЛАДКИ === */
 (function initAccordionToTabsNormalizer() {
     let extCounter = 0;
@@ -166,18 +189,17 @@ async function loadGypsyAndCoinsSettings() {
         }
     } catch (e) {}
 
-    const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
-    setVal('admWelcomeCoins', welcomeCoins);
-    setVal('gypAdmPageTitle', texts.pageTitle);
-    setVal('gypAdmPageSubtitle', texts.pageSubtitle);
-    setVal('gypAdmHeading', texts.heading);
-    setVal('gypAdmPayBtn', texts.payBtnText);
-    setVal('gypAdmIntroSpeech', texts.introSpeech);
-    setVal('gypAdmBloodPrompt', texts.bloodPrompt);
-    setVal('gypAdmBloodPicked', texts.bloodPickedSpeech);
-    setVal('gypAdmBloodSkipped', texts.bloodSkippedSpeech);
-    setVal('gypAdmDetBanner', texts.detectiveBanner);
-    setVal('gypAdmDetBtn', texts.detectiveBtnText);
+    setFieldValueWithRichSync('admWelcomeCoins', welcomeCoins);
+    setFieldValueWithRichSync('gypAdmPageTitle', texts.pageTitle);
+    setFieldValueWithRichSync('gypAdmPageSubtitle', texts.pageSubtitle);
+    setFieldValueWithRichSync('gypAdmHeading', texts.heading);
+    setFieldValueWithRichSync('gypAdmPayBtn', texts.payBtnText);
+    setFieldValueWithRichSync('gypAdmIntroSpeech', texts.introSpeech);
+    setFieldValueWithRichSync('gypAdmBloodPrompt', texts.bloodPrompt);
+    setFieldValueWithRichSync('gypAdmBloodPicked', texts.bloodPickedSpeech);
+    setFieldValueWithRichSync('gypAdmBloodSkipped', texts.bloodSkippedSpeech);
+    setFieldValueWithRichSync('gypAdmDetBanner', texts.detectiveBanner);
+    setFieldValueWithRichSync('gypAdmDetBtn', texts.detectiveBtnText);
 }
 
 async function saveWelcomeCoinsSetting() {
@@ -234,16 +256,16 @@ async function saveGypsyTextsFromAdmin() {
 
 function resetGypsyTextsToDefault() {
     if (!confirm('Сбросить тексты Цыганки к стандартным?')) return;
-    document.getElementById('gypAdmPageTitle').value = DEFAULT_GYPSY_TEXTS.pageTitle;
-    document.getElementById('gypAdmPageSubtitle').value = DEFAULT_GYPSY_TEXTS.pageSubtitle;
-    document.getElementById('gypAdmHeading').value = DEFAULT_GYPSY_TEXTS.heading;
-    document.getElementById('gypAdmPayBtn').value = DEFAULT_GYPSY_TEXTS.payBtnText;
-    document.getElementById('gypAdmIntroSpeech').value = DEFAULT_GYPSY_TEXTS.introSpeech;
-    document.getElementById('gypAdmBloodPrompt').value = DEFAULT_GYPSY_TEXTS.bloodPrompt;
-    document.getElementById('gypAdmBloodPicked').value = DEFAULT_GYPSY_TEXTS.bloodPickedSpeech;
-    document.getElementById('gypAdmBloodSkipped').value = DEFAULT_GYPSY_TEXTS.bloodSkippedSpeech;
-    document.getElementById('gypAdmDetBanner').value = DEFAULT_GYPSY_TEXTS.detectiveBanner;
-    document.getElementById('gypAdmDetBtn').value = DEFAULT_GYPSY_TEXTS.detectiveBtnText;
+    setFieldValueWithRichSync('gypAdmPageTitle', DEFAULT_GYPSY_TEXTS.pageTitle);
+    setFieldValueWithRichSync('gypAdmPageSubtitle', DEFAULT_GYPSY_TEXTS.pageSubtitle);
+    setFieldValueWithRichSync('gypAdmHeading', DEFAULT_GYPSY_TEXTS.heading);
+    setFieldValueWithRichSync('gypAdmPayBtn', DEFAULT_GYPSY_TEXTS.payBtnText);
+    setFieldValueWithRichSync('gypAdmIntroSpeech', DEFAULT_GYPSY_TEXTS.introSpeech);
+    setFieldValueWithRichSync('gypAdmBloodPrompt', DEFAULT_GYPSY_TEXTS.bloodPrompt);
+    setFieldValueWithRichSync('gypAdmBloodPicked', DEFAULT_GYPSY_TEXTS.bloodPickedSpeech);
+    setFieldValueWithRichSync('gypAdmBloodSkipped', DEFAULT_GYPSY_TEXTS.bloodSkippedSpeech);
+    setFieldValueWithRichSync('gypAdmDetBanner', DEFAULT_GYPSY_TEXTS.detectiveBanner);
+    setFieldValueWithRichSync('gypAdmDetBtn', DEFAULT_GYPSY_TEXTS.detectiveBtnText);
     saveGypsyTextsFromAdmin();
 }
 
