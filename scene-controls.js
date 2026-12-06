@@ -1,4 +1,4 @@
-/* === АВТОНОМНЫЙ МОДУЛЬ: ПРАВАЯ ПОЛОСКА (КРОМЕ ПЕРВОЙ КАРТИНКИ) + ПЕРЕМЕЩЕНИЕ ОКОН + МАСШТАБ КАРТИНОК === */
+/* === АВТОНОМНЫЙ МОДУЛЬ: ПРАВАЯ ПОЛОСКА (КРОМЕ ПЕРВОЙ КАРТИНКИ) + НИЖНЯЯ ПОЛОСКА (СПРАВА НАЛЕВО) + ПЕРЕМЕЩЕНИЕ ОКОН + МАСШТАБ КАРТИНОК === */
 (function () {
     const STORAGE_ZOOM_KEY = 'GORNITSA_SCENE_ZOOM_V1';
     const MIN_ZOOM = 0.6;
@@ -28,10 +28,11 @@
     }
 
     function updateRightStripVisibility() {
-        const strip = document.getElementById('gornitsaRightStrip');
-        if (!strip) return;
         const hide = isFirstPictureIzba();
-        strip.style.display = hide ? 'none' : 'flex';
+        const strip = document.getElementById('gornitsaRightStrip');
+        if (strip) strip.style.display = hide ? 'none' : 'flex';
+        const bottomStrip = document.getElementById('gornitsaBottomRightStrip');
+        if (bottomStrip) bottomStrip.style.display = hide ? 'none' : 'flex';
     }
 
     function injectStyles() {
@@ -56,6 +57,21 @@
                 border-radius: 12px 0 0 12px;
                 box-shadow: -3px 4px 16px rgba(0, 0, 0, 0.6);
             }
+            .gsc-bottom-strip {
+                position: fixed;
+                right: 62px;
+                bottom: 10px;
+                z-index: 9990;
+                display: flex;
+                flex-direction: row-reverse;
+                align-items: center;
+                gap: 8px;
+                padding: 6px 8px;
+                background: rgba(43, 23, 8, 0.92);
+                border: 2px solid #d4af37;
+                border-radius: 12px;
+                box-shadow: 0 4px 16px rgba(0, 0, 0, 0.65);
+            }
             .gsc-btn {
                 width: 40px;
                 height: 40px;
@@ -76,6 +92,46 @@
             .gsc-btn:hover {
                 background: #ffe599;
                 transform: scale(1.08);
+            }
+            .gsc-btn.gsc-share-btn {
+                width: auto;
+                min-width: 88px;
+                height: 40px;
+                padding: 0 14px;
+                background: linear-gradient(180deg, #ff8c00 0%, #ea580c 100%);
+                color: #ffffff;
+                border: 2px solid #ffd700;
+                font-family: 'Georgia', serif;
+                font-size: 15px;
+                font-weight: bold;
+                gap: 6px;
+                text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+                box-shadow: 0 3px 10px rgba(234, 88, 12, 0.5);
+            }
+            .gsc-btn.gsc-share-btn:hover {
+                background: linear-gradient(180deg, #ffa01a 0%, #f97316 100%);
+                transform: scale(1.05);
+            }
+            .gsc-share-toast {
+                position: fixed;
+                right: 62px;
+                bottom: 68px;
+                z-index: 10099;
+                background: #2b1708;
+                color: #ffd700;
+                border: 2px solid #ff8c00;
+                border-radius: 10px;
+                padding: 10px 16px;
+                font-family: 'Georgia', serif;
+                font-size: 14.5px;
+                font-weight: bold;
+                box-shadow: 0 6px 20px rgba(0, 0, 0, 0.75);
+                opacity: 0;
+                pointer-events: none;
+                transition: opacity 0.25s ease;
+            }
+            .gsc-share-toast.show {
+                opacity: 1;
             }
             .gsc-btn.gsc-exit-btn {
                 background: #ffe4e1;
@@ -189,6 +245,58 @@
         document.head.appendChild(style);
     }
 
+    function showShareToast(msg) {
+        let toast = document.getElementById('gscShareToast');
+        if (!toast) {
+            toast = document.createElement('div');
+            toast.id = 'gscShareToast';
+            toast.className = 'gsc-share-toast';
+            document.body.appendChild(toast);
+        }
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(toast._hideTimer);
+        toast._hideTimer = setTimeout(() => {
+            toast.classList.remove('show');
+        }, 3000);
+    }
+
+    async function handleShareSite() {
+        const baseUrl = window.location.origin || 'https://mirasvet.com';
+        let shareUrl = baseUrl;
+        try {
+            const refCode = window.GornitsaWallet && window.GornitsaWallet.state && window.GornitsaWallet.state.refCode;
+            if (refCode) {
+                shareUrl = `${baseUrl}/?ref=${encodeURIComponent(refCode)}`;
+            }
+        } catch (e) {}
+
+        const shareData = {
+            title: 'МИРАСВЕТ — Сказочная страна и поиск второй половинки',
+            text: 'Приглашаю тебя в сказочную страну МИРАСВЕТ! Заходи по ссылке:',
+            url: shareUrl
+        };
+
+        if (navigator.share) {
+            try {
+                await navigator.share(shareData);
+                return;
+            } catch (e) {
+                if (e && e.name === 'AbortError') return;
+            }
+        }
+
+        try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(shareUrl);
+                showShareToast('✔ Ссылка скопирована! Отправьте её друзьям.');
+                return;
+            }
+        } catch (e) {}
+
+        window.prompt('Скопируйте ссылку, чтобы поделиться с друзьями:', shareUrl);
+    }
+
     function applyZoom() {
         window.GORNITSA_SCENE_ZOOM = currentZoom;
         document.documentElement.style.setProperty('--gsc-win-zoom', String(currentZoom));
@@ -240,6 +348,20 @@
         } else {
             window.location.href = 'chat_7ia_mir.html';
         }
+    }
+
+    function buildBottomRightStrip() {
+        if (document.getElementById('gornitsaBottomRightStrip')) return;
+
+        const bottomStrip = document.createElement('div');
+        bottomStrip.id = 'gornitsaBottomRightStrip';
+        bottomStrip.className = 'gsc-bottom-strip';
+        bottomStrip.innerHTML = `
+            <button type="button" class="gsc-btn gsc-share-btn" id="gscShareBtn" title="Поделиться ссылкой на сайт с друзьями">📤 Поделиться</button>
+        `;
+        document.body.appendChild(bottomStrip);
+
+        document.getElementById('gscShareBtn').onclick = handleShareSite;
     }
 
     function buildRightStrip() {
@@ -300,6 +422,7 @@
             applyZoom();
         };
 
+        buildBottomRightStrip();
         updateRightStripVisibility();
     }
 
@@ -542,7 +665,7 @@
         document.addEventListener('mouseover', (e) => {
             const img = e.target && e.target.tagName === 'IMG' ? e.target : null;
             if (!img) return;
-            if (img.closest('#gornitsaRightStrip')) return;
+            if (img.closest('#gornitsaRightStrip') || img.closest('#gornitsaBottomRightStrip')) return;
             const rect = img.getBoundingClientRect();
             if (rect.width < 60 || rect.height < 60) return;
 
@@ -565,6 +688,24 @@
             if (activeImg && bar.style.display === 'flex') positionBar(activeImg);
         }, true);
     }
+
+    // Вспомогательная функция для добавления новых кнопок в нижнюю панель (будут расти справа налево)
+    window.GornitsaSceneControls = {
+        addBottomButton: function ({ id, html, title, className, onClick }) {
+            const bottomStrip = document.getElementById('gornitsaBottomRightStrip');
+            if (!bottomStrip) return null;
+            if (id && document.getElementById(id)) return document.getElementById(id);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'gsc-btn' + (className ? ' ' + className : '');
+            if (id) btn.id = id;
+            if (title) btn.title = title;
+            btn.innerHTML = html || '';
+            if (typeof onClick === 'function') btn.onclick = onClick;
+            bottomStrip.appendChild(btn);
+            return btn;
+        }
+    };
 
     async function initRightStrip() {
         injectStyles();
