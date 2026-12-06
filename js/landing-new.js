@@ -150,9 +150,22 @@ document.addEventListener('DOMContentLoaded', () => {
           `<br /><button type="button" class="inline-switch-btn" id="switchToLoginBtn">Войти с этой почтой</button>`
         );
         document.getElementById('switchToLoginBtn').addEventListener('click', () => {
+          // Сбрасываем окно входа из режима восстановления пароля в обычный вход
+          const resetFlow = document.getElementById('passwordResetFlow');
+          const forgotWrap = document.getElementById('openForgotPassBtn')?.parentElement;
+          const modalTitle = document.getElementById('loginModalTitle');
+          const modalSub = loginModal.querySelector('.modal-sub');
+          if (resetFlow) resetFlow.classList.add('hidden');
+          if (forgotWrap) forgotWrap.classList.remove('hidden');
+          loginForm.classList.remove('hidden');
+          if (modalTitle) modalTitle.textContent = 'Вход в Горницу';
+          if (modalSub) modalSub.textContent = 'Введите пароль для этой почты (временный из 3 цифр из письма или ваш постоянный)';
+
           loginEmailInput.value = email;
+          loginPassInput.value = '';
+          loginMessage.classList.add('hidden');
           openModal(loginModal);
-          loginPassInput.focus();
+          setTimeout(() => loginPassInput.focus(), 50);
         });
       } else {
         showMessage(regMessage, data.error || 'Не удалось отправить письмо. Попробуйте ещё раз.', 'error');
@@ -260,7 +273,17 @@ document.addEventListener('DOMContentLoaded', () => {
         const nextUrl = params.get('next');
         window.location.href = (nextUrl && nextUrl.startsWith('/')) ? nextUrl : '/';
       } else {
-        showMessage(loginMessage, data.error || 'Неверная почта или пароль.', 'error');
+        const errText = data.error || 'Неверная почта или пароль.';
+        showMessage(
+          loginMessage,
+          errText,
+          'error',
+          `<br /><button type="button" class="inline-switch-btn" id="loginQuickForgotBtn">Получить код на почту и сменить пароль</button>`
+        );
+        document.getElementById('loginQuickForgotBtn').addEventListener('click', () => {
+          const forgotBtn = document.getElementById('openForgotPassBtn');
+          if (forgotBtn) forgotBtn.click();
+        });
       }
     } catch {
       showMessage(loginMessage, 'Ошибка соединения с сервером.', 'error');
